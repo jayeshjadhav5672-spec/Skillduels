@@ -1,0 +1,95 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--color-text-primary);
+}
+
+.mark {
+  width: 2.375rem;
+  height: 2.375rem;
+  flex-shrink: 0;
+}
+
+.backplate {
+  fill: var(--color-bg-surface-raised);
+  stroke: var(--color-border-default);
+  stroke-width: 1;
+}
+
+.bracketBlue {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bracketGold {
+  fill: none;
+  stroke: var(--color-secondary);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.axis {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.wordmark {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  line-height: 1;
+}
+
+.name {
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.nameAccent {
+  color: var(--color-secondary);
+}
+
+.tagline {
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+@media (max-width: 479px) {
+  .brand {
+    gap: var(--space-2);
+  }
+
+  .mark {
+    width: 2.125rem;
+    height: 2.125rem;
+  }
+
+  .name {
+    font-size: 1.125rem;
+  }
+
+  .tagline {
+    display: none;
+  }
+}

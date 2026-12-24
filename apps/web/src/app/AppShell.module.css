@@ -1,0 +1,40 @@
+.shell {
+  display: flex;
+  min-height: 100dvh;
+  background-color: var(--color-bg-canvas);
+}
+
+.sidebar {
+  display: none;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.main:focus {
+  outline: none;
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-self: flex-start;
+    width: var(--layout-sidebar-width);
+    height: 100dvh;
+    flex-shrink: 0;
+    border-right: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-surface);
+  }
+}
