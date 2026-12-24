@@ -1,0 +1,33 @@
+# SkillDuels review routing (proposed in Phase 0; paths under apps/api/packages are planned).
+# A PR author cannot approve their own PR; another team member must review.
+
+# Default owner: Team Lead (frontend, integration, repository governance).
+* @jayeshjadhav5672-spec
+
+# Frontend application (Shravan).
+/apps/web/ @jayeshjadhav5672-spec
+
+# Shared contracts and architecture require review from all three members.
+/packages/contracts/ @jayeshjadhav5672-spec @prashikahire7-byte @roshanthorat2208-hash
+/docs/api/ @jayeshjadhav5672-spec @prashikahire7-byte @roshanthorat2208-hash
+/docs/architecture/ @jayeshjadhav5672-spec @prashikahire7-byte @roshanthorat2208-hash
+
+# Backend application: shared infrastructure is owned by both backend engineers.
+# Module-specific paths below override this broader rule (last matching pattern wins).
+/apps/api/ @prashikahire7-byte @roshanthorat2208-hash
+
+# Prashik - auth, users, profiles, questions, categories, admin, progression, leaderboards.
+/apps/api/src/modules/auth/ @prashikahire7-byte
+/apps/api/src/modules/users/ @prashikahire7-byte
+/apps/api/src/modules/profiles/ @prashikahire7-byte
+/apps/api/src/modules/questions/ @prashikahire7-byte
+/apps/api/src/modules/categories/ @prashikahire7-byte
+/apps/api/src/modules/admin/ @prashikahire7-byte
+/apps/api/src/modules/progression/ @prashikahire7-byte
+/apps/api/src/modules/leaderboards/ @prashikahire7-byte
+
+# Roshan - matchmaking, matches, game engine, realtime gateway.
+/apps/api/src/modules/matchmaking/ @roshanthorat2208-hash
+/apps/api/src/modules/matches/ @roshanthorat2208-hash
+/apps/api/src/modules/game-engine/ @roshanthorat2208-hash
+/apps/api/src/realtime/ @roshanthorat2208-hash

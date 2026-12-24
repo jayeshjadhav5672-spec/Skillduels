@@ -1,0 +1,78 @@
+name: Bug report
+description: Report a reproducible defect with actual, expected and testing evidence.
+title: '[Bug]: '
+labels: ['type: bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report reproducible defects. Do not include secrets, passwords, tokens or real user data. For security vulnerabilities, contact the team lead directly instead of posting exploit details publicly.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Frontend / UI (Shravan)
+        - Auth / users / profiles (Prashik)
+        - Questions / categories / admin (Prashik)
+        - XP / progression / leaderboards (Prashik)
+        - Realtime / match engine / results (Roshan)
+        - Contracts / integration (joint)
+        - CI / documentation / tooling (Shravan)
+        - Unknown
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: A concise description of the defect.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps, starting from a clean state, including accounts/roles used (never real credentials).
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include error messages, HTTP status/error codes, event names or screenshots (redact secrets/personal data).
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and evidence
+      description: Branch/commit, browser/OS/viewport, API or socket environment, logs or screenshots.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Critical - blocks a must-have flow or risks data/security
+        - High - major function broken, no workaround
+        - Medium - function impaired, workaround exists
+        - Low - cosmetic or minor
+    validations:
+      required: true
+  - type: textarea
+    id: regression-test
+    attributes:
+      label: Regression test expectation
+      description: What automated or manual check should prevent this from recurring?
+    validations:
+      required: true

@@ -1,0 +1,82 @@
+name: Contract change proposal
+description: Propose a REST, Socket.IO, match-completion or shared TypeScript contract change.
+title: '[Contract]: '
+labels: ['type: contract']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Contracts are owned by backend engineers and reviewed by the frontend lead before integration depends on them. Do not implement against unapproved contracts. Breaking changes require a version bump and all three reviewers.
+  - type: dropdown
+    id: contract
+    attributes:
+      label: Contract area
+      options:
+        - REST API (owner: Prashik)
+        - Socket.IO gameplay (owner: Roshan)
+        - Match-completion / progression handoff (owners: Roshan + Prashik)
+        - Shared TypeScript contracts (joint)
+        - Architecture / cross-module interface (all)
+    validations:
+      required: true
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Author / decision owner
+      options:
+        - Prashik (@prashikahire7-byte)
+        - Roshan (@roshanthorat2208-hash)
+        - Roshan + Prashik (joint)
+        - Shravan (@jayeshjadhav5672-spec)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Current and target contract version
+      placeholder: 'e.g. v0.1 draft -> v0.1 approved, or v0.1 -> v0.2'
+    validations:
+      required: true
+  - type: dropdown
+    id: compatibility
+    attributes:
+      label: Compatibility
+      options:
+        - Clarification / documentation only
+        - Backward-compatible addition
+        - Breaking change (requires version bump and coordinated rollout)
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+      description: Exact endpoints/events/fields/error semantics being added or changed, with rationale.
+    validations:
+      required: true
+  - type: textarea
+    id: frontend-impact
+    attributes:
+      label: Frontend impact
+      description: What must the frontend change (services, hooks, UI states, types, tests)? What loading/error/reconnect states are affected?
+    validations:
+      required: true
+  - type: textarea
+    id: security
+    attributes:
+      label: Security and authorization impact
+      description: Auth/role requirements, data exposure risks (for example correct answers, password hashes, admin fields), validation rules.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance and review requirements
+      description: Documents/types to update, sign-offs required, examples and tests to add.
+      placeholder: |
+        - [ ] Contract doc updated with examples and status
+        - [ ] Shravan confirms frontend implementability
+        - [ ] Other backend owner reviews cross-module impact
+        - [ ] Shared types/tests plan recorded
+    validations:
+      required: true
