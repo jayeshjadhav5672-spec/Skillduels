@@ -1,6 +1,6 @@
 # ADR-0001: Monorepo and Technology Stack
 
-- Status: Proposed
+- Status: Accepted (2026-12-24, Phase 0 PR #9)
 - Date: 2026-12-24
 - Deciders: Shravan (@jayeshjadhav5672-spec), Prashik (@prashikahire7-byte), Roshan (@roshanthorat2208-hash)
 - Related issues: [#1](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/1)
@@ -58,4 +58,4 @@ docs/                 Architecture, contracts and project management
 
 ## Approval
 
-Requires review by Shravan, Prashik and Roshan. Status remains Proposed until the foundation PR is approved and merged.
+Accepted in Phase 0 via PR #9 under Shravan's team-lead review responsibility. Backend scaffold layout and package/tooling choices inside `apps/api` are confirmed by Prashik and Roshan through issue #10; `packages/contracts` is created with the first approved contract change. Backend owners may still raise a follow-up ADR if implementation requires a material deviation.

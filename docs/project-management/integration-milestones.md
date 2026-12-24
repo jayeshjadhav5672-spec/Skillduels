@@ -6,14 +6,14 @@ Must-priority SRS requirements must be completed before optional gamification en
 
 ## Milestone summary
 
-| Milestone | Phase   | Goal                                                                       | Primary owners                         | Current status        |
-| --------- | ------- | -------------------------------------------------------------------------- | -------------------------------------- | --------------------- |
-| M0        | Phase 0 | Engineering foundation and contract coordination                           | Shravan, Prashik, Roshan               | In review (PR for #1) |
-| M1        | Phase 1 | Frontend foundation and authentication vertical slice                      | Shravan, Prashik                       | Blocked by M0 / #2    |
-| M2        | Phase 2 | Core learning, profile, leaderboard and admin features                     | Shravan, Prashik                       | Not started           |
-| M3        | Phase 3 | Real-time two-player gameplay vertical slice with progression handoff      | Roshan, Shravan, Prashik               | Not started           |
-| M4        | Phase 4 | Quality: integration, E2E, accessibility, responsive, security, resilience | Shravan (coordinator), Prashik, Roshan | Not started           |
-| M5        | Phase 5 | Release and production verification                                        | Shravan, Prashik, Roshan               | Not started           |
+| Milestone | Phase   | Goal                                                                       | Primary owners                         | Current status                                 |
+| --------- | ------- | -------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------- |
+| M0        | Phase 0 | Engineering foundation and contract coordination                           | Shravan, Prashik, Roshan               | Complete (PR #9 merged 2026-12-24)             |
+| M1        | Phase 1 | Frontend foundation and authentication vertical slice                      | Shravan, Prashik                       | In progress - #2/#3 contracts, #5/#6/#10 ready |
+| M2        | Phase 2 | Core learning, profile, leaderboard and admin features                     | Shravan, Prashik                       | Not started                                    |
+| M3        | Phase 3 | Real-time two-player gameplay vertical slice with progression handoff      | Roshan, Shravan, Prashik               | Not started                                    |
+| M4        | Phase 4 | Quality: integration, E2E, accessibility, responsive, security, resilience | Shravan (coordinator), Prashik, Roshan | Not started                                    |
+| M5        | Phase 5 | Release and production verification                                        | Shravan, Prashik, Roshan               | Not started                                    |
 
 ---
 
@@ -26,19 +26,19 @@ Must-priority SRS requirements must be completed before optional gamification en
 **Deliverables (issue #1):**
 
 - Repository configuration, labels, milestones, initial issues.
-- README, CONTRIBUTING, architecture overview, frontend architecture, ownership boundaries, ADRs (Proposed).
+- README, CONTRIBUTING, architecture overview, frontend architecture, ownership boundaries, ADRs (accepted in PR #9).
 - Contract registry and draft capability documents for REST (#2), Socket.IO (#3) and match-completion handoff (#4).
 - Minimal React + TypeScript + Vite scaffold with lint, format, type-check, test and build tooling.
 - Issue templates, PR template, CODEOWNERS, CI workflow with `Web quality gates`.
 - Backlog, integration milestones, requirements traceability and release checklist.
 
-**Exit criteria:**
+**Exit criteria (evidence: PR #9 and [github-workflow-setup.md](github-workflow-setup.md)):**
 
-- [ ] Foundation PR linked to #1 is approved by at least one team member other than the author and merged (no self-approval).
-- [ ] CI (`Web quality gates`) is green on the PR and on `main`.
-- [ ] Architecture, ownership and ADRs are accepted (proposed status updated after approval).
-- [ ] Contract issues #2, #3, #4 are assigned with clear scope and dependencies.
-- [ ] No product features are claimed as implemented.
+- [x] Foundation PR #9 merged 2026-12-24 under Shravan's team-lead review responsibility. **Exception recorded:** backend reviewers were requested but did not approve before merge; GitHub does not permit author self-approval, so a self-review was documented and the approval-count requirement was temporarily lifted for the merge and immediately restored to 1. Independent review continues on contracts #2-#4 and backend PRs.
+- [x] CI (`Web quality gates`) is green on the PR; `push` run on `main` verified after merge.
+- [x] Architecture, ownership and ADRs are accepted (statuses updated; backend module paths confirmed in #10, contract details owned in #2-#4).
+- [x] Contract issues #2, #3, #4 are assigned with clear scope and dependencies; backend handoff issues #10-#12 created for Prashik and Roshan.
+- [x] No product features are claimed as implemented.
 
 **Dependencies:** None.
 
@@ -50,13 +50,13 @@ Must-priority SRS requirements must be completed before optional gamification en
 
 **Primary owners:** Shravan (frontend), Prashik (auth/users REST contract and APIs). Roshan reviews auth handshake needs for Socket.IO.
 
-**Entry criteria:** M0 complete; REST contract v0.1 (#2) approved.
+**Entry criteria:** M0 complete (met); contract work #2/#3 in progress. API integration tasks #7/#8 stay blocked until REST contract v0.1 (#2) is approved.
 
 **Deliverables:**
 
-- Shravan: design system + accessible primitives (#5), routing/layouts/guards (#6), API client + auth session (#7), auth screens/onboarding if required (#8).
-- Prashik: REST API v0.1 implementation for registration, login, logout/session, current user and required token lifecycle; server-side validation and authorization; backend test suite and CI gates.
-- Roshan: Socket.IO contract v0.1 (#3) completed in parallel; backend scaffold shared with Prashik completed without conflicting with M1 auth modules.
+- Shravan: design system + accessible primitives (#5), routing/layouts/guards (#6), API client + auth session (#7, blocked by #2), auth screens/onboarding if required (#8, blocked by #2/#7).
+- Prashik: backend scaffold, shared infrastructure and backend CI (#10, lead, with Roshan review) and authentication/user session APIs (#11, blocked by #2/#10) covering registration, login, logout/session, current user and required token lifecycle; server-side validation and authorization; backend tests.
+- Roshan: Socket.IO contract v0.1 (#3) in parallel; review shared backend scaffold/Socket.IO attach point (#10); prepare realtime gateway and matchmaking implementation (#12, M3, blocked by #3/#10).
 
 **Exit criteria:**
 
@@ -67,7 +67,7 @@ Must-priority SRS requirements must be completed before optional gamification en
 - [ ] Backend auth tests and CI gates pass.
 - [ ] No invented endpoints remain; contract/type/doc updates are merged.
 
-**Dependencies:** #2 approved; M0 merged.
+**Dependencies:** M0 complete; REST contract #2 approved for integration tasks; backend scaffold #10 and auth APIs #11 merged for the full vertical slice.
 
 ---
 

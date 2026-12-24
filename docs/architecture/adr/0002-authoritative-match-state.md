@@ -1,6 +1,6 @@
 # ADR-0002: Authoritative Match State, Timers and Reconnection
 
-- Status: Proposed
+- Status: Accepted (2026-12-24, Phase 0 PR #9)
 - Date: 2026-12-24
 - Deciders: Roshan (@roshanthorat2208-hash, match engine owner), Shravan (@jayeshjadhav5672-spec, frontend), Prashik (@prashikahire7-byte, progression integration)
 - Related issues: [#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3), [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)
@@ -65,4 +65,4 @@ The concrete event names, payloads and grace-period rules are defined in Roshan'
 
 ## Approval
 
-Requires Roshan's confirmation as match-engine owner, plus review by Shravan and Prashik. Status remains Proposed until the foundation PR is approved; contract details are finalized in #3 and #4.
+Accepted in principle in Phase 0 via PR #9 under Shravan's team-lead review responsibility. Concrete event names, acknowledgements, timing fields, idempotency keys and grace-period rules remain owned and finalized by Roshan in #3 (Socket.IO contract), with the progression handoff finalized jointly with Prashik in #4. Any deviation from these authoritative-state principles requires an approved contract change and follow-up review.

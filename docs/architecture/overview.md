@@ -1,6 +1,6 @@
 # System Architecture Overview
 
-Status: **Proposed** - Phase 0 architecture baseline, subject to foundation PR approval and owner confirmation of contracts.
+Status: **Accepted** for Phase 0 (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), 2026-12-24, under Shravan's team-lead review responsibility). Contract details remain subject to owner approval in #2, #3 and #4.
 
 ## 1. Purpose and scope
 
@@ -243,14 +243,14 @@ apps/api/src/
 
 ## 8. Pending architecture decisions
 
-| Topic                                                      | Owner                   | Status                                                                           |
-| ---------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------- |
-| Monorepo and stack baseline                                | Shravan + all reviewers | Proposed - [ADR-0001](adr/0001-monorepo-and-tech-stack.md)                       |
-| Authoritative match state and reconnect principles         | Roshan + Shravan        | Proposed - [ADR-0002](adr/0002-authoritative-match-state.md)                     |
-| Frontend application architecture (router, state, styling) | Shravan                 | Proposed - [ADR-0003](adr/0003-frontend-application-architecture.md)             |
-| REST API contract v0.1                                     | Prashik                 | Not defined - [#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2) |
-| Socket.IO gameplay contract v0.1                           | Roshan                  | Not defined - [#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3) |
-| Match completion/progression handoff                       | Roshan + Prashik        | Not defined - [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4) |
-| Backend scaffold and module layout                         | Prashik + Roshan        | Not started - after Phase 0 approval                                             |
+| Topic                                                      | Owner                   | Status                                                                                                |
+| ---------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Monorepo and stack baseline                                | Shravan + all reviewers | Accepted - [ADR-0001](adr/0001-monorepo-and-tech-stack.md); backend layout confirmed in #10           |
+| Authoritative match state and reconnect principles         | Roshan + Shravan        | Accepted - [ADR-0002](adr/0002-authoritative-match-state.md); event details finalized by Roshan in #3 |
+| Frontend application architecture (router, state, styling) | Shravan                 | Accepted - [ADR-0003](adr/0003-frontend-application-architecture.md)                                  |
+| REST API contract v0.1                                     | Prashik                 | In progress - [#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2)                      |
+| Socket.IO gameplay contract v0.1                           | Roshan                  | In progress - [#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3)                      |
+| Match completion/progression handoff                       | Roshan + Prashik        | Blocked by #2 and #3 - [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)             |
+| Backend scaffold and module layout                         | Prashik (lead) + Roshan | Ready - [#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10)                          |
 
 See [`docs/project-management/backlog.md`](../project-management/backlog.md) and [`integration-milestones.md`](../project-management/integration-milestones.md) for sequencing.
