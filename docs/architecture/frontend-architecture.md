@@ -1,9 +1,10 @@
-# Frontend Architecture
+﻿# Frontend Architecture
 
-Status: **Accepted** for Phase 0 (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), 2026-12-24). Backend contract details remain subject to owner approval in #2, #3 and #4.
+Status: **Accepted** for Phase 0 (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), 2026-12-24); updated for the Phase 1 design-system implementation (**UI-ARCH-001**). Backend contract details remain subject to owner approval in #2, #3 and #4.
 
-Owner: Shravan. This document covers the target architecture for the React + TypeScript frontend. The current scaffold contains only tooling, a placeholder page and a smoke test; libraries and folders described as planned are introduced in Phase 1 issues.
+Owner: Shravan. This document covers the implemented and target architecture for the React + TypeScript frontend. As of UI-ARCH-001, the design system, responsive application shell, routing foundation, toast provider, living design-system reference and static gameplay preview are implemented. REST/socket integration, route guards, TanStack Query and product features remain planned in the issue sequence below.
 
+Design-system reference: [`design-system.md`](design-system.md).
 Related decisions: [ADR-0001](adr/0001-monorepo-and-tech-stack.md), [ADR-0002](adr/0002-authoritative-match-state.md), [ADR-0003](adr/0003-frontend-application-architecture.md).
 
 ## 1. Goals
@@ -14,74 +15,99 @@ Related decisions: [ADR-0001](adr/0001-monorepo-and-tech-stack.md), [ADR-0002](a
 - Handle loading, error, empty, reconnect and race-condition states explicitly.
 - Keep the codebase modular, testable and easy for the team to review.
 
-## 2. Technology choices (proposed in ADR-0003)
+## 2. Technology choices (ADR-0003)
 
-| Concern                  | Choice                                                     | Notes                                                                                               |
-| ------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| UI runtime               | React 19 + TypeScript + Vite                               | Scaffolded and verified in Phase 0.                                                                 |
-| Routing                  | React Router                                               | Route groups, lazy routes, guards; added in issue #6.                                               |
-| Server state             | TanStack Query                                             | Caching, retries, invalidation, loading/error states; added when first REST integration lands (#7). |
-| Session/socket lifecycle | React Context + dedicated hooks/services                   | Kept small; no global store library unless an ADR justifies it.                                     |
-| Styling                  | CSS Modules + global design tokens (CSS custom properties) | No CSS framework dependency; tokens implemented in #5.                                              |
-| Realtime                 | Socket.IO client                                           | Wrapped by a single service/provider; added in Phase 3.                                             |
-| Unit/component tests     | Vitest + React Testing Library + jest-dom (jsdom)          | Configured in Phase 0.                                                                              |
-| Network mocking          | MSW (Mock Service Worker)                                  | Planned for API integration tests in #7.                                                            |
-| End-to-end tests         | Playwright (proposed)                                      | Added in Phase 4; two independent authenticated users for realtime flows.                           |
-| Validation               | Shared contract schemas/types where feasible               | Client validation mirrors, never replaces, server validation.                                       |
+| Concern                              | Choice                                                                 | Status / notes                                                                                                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI runtime                           | React 19.3 + TypeScript 6 strict + Vite 8.4                            | Implemented (Phase 0). Three variable fonts (Bricolage Grotesque, Instrument Sans, JetBrains Mono) are self-hosted through `@fontsource-variable/*`; no runtime Google Fonts request.              |
+| Routing                              | React Router 8.5                                                       | Implemented in UI-ARCH-001: `createBrowserRouter`, lazy page modules, route titles, error element, shell layout routes. Guards and authenticated/admin groups land in #6 once #2 defines sessions. |
+| Server state                         | TanStack Query                                                         | Planned for #7; no server data is fetched yet.                                                                                                                                                     |
+| Session / overlay / socket lifecycle | React Context + hooks                                                  | `ToastProvider`/`useToast` implemented. Query, Auth and Socket providers are added in #7 and Phase 3; no Redux/Zustand.                                                                            |
+| Styling                              | CSS Modules + design tokens (CSS custom properties)                    | Implemented in UI-ARCH-001 (`styles/tokens.css`, `styles/base.css`, colocated `*.module.css`). No CSS framework or CSS-in-JS dependency.                                                           |
+| Gameplay UI                          | Presentational components                                              | Implemented in UI-ARCH-001 under `features/gameplay/components`; assembled statically at `/play`. No Socket.IO client, timers, scoring or game engine.                                             |
+| Realtime transport                   | Socket.IO client                                                       | Planned in Phase 3 against Roshan's approved contract (#3), behind a single managed reference from the provider.                                                                                   |
+| Unit / component tests               | Vitest 5 + React Testing Library 16 + jest-dom + user-event (jsdom 29) | Implemented; 17 test files / 50 tests at UI-ARCH-001 (primitives, feedback, shell/routing, gameplay components, static preview).                                                                   |
+| Network mocking                      | MSW (Mock Service Worker)                                              | Planned for #7 API integration tests.                                                                                                                                                              |
+| End-to-end tests                     | Playwright (proposed)                                                  | Phase 4; two independent authenticated users for realtime flows.                                                                                                                                   |
+| Validation                           | Shared contract schemas/types where feasible                           | Client validation mirrors, never replaces, server validation. Contracts #2/#3 are pending.                                                                                                         |
 
-## 3. Target folder structure
+## 3. Current folder structure
+
+Implemented in `apps/web/src/` (folders are created only when there is a real implementation need):
 
 ```text
 apps/web/src/
+├─ app/
+│  ├─ App.tsx                  # AppProviders + RouterProvider
+│  ├─ AppShell.tsx             # Skip link, sidebar/header/main shell, title + focus management
+│  ├─ RouteFallback.tsx        # Suspense fallback for lazy pages
+│  ├─ navigation.ts            # Typed sidebar navigation groups
+│  ├─ providers/AppProviders.tsx   # ToastProvider now; Query/Auth/Socket later
+│  └─ router/routes.tsx        # Lazy route tree, handle titles, errorElement
 ├─ components/
-│  ├─ ui/                 # Button, Input/FormField, Card, Badge, Avatar, Alert, Spinner, Modal, EmptyState, ErrorState
-│  └─ ...                 # Small shared composite components
+│  ├─ ui/                      # Icon, Button, ButtonLink, Input, Card, Badge, Avatar, Modal, Dropdown, Tabs, ProgressBar, PageContainer (+ CSS Modules + tests)
+│  ├─ feedback/                # Spinner, Skeleton, EmptyState, ErrorState, ToastProvider/useToast (+ CSS + tests)
+│  └─ layout/                  # BrandMark, SidebarNav, ShellHeader, MobileNavDrawer, ProfilePreview (+ CSS Modules)
 ├─ features/
-│  ├─ auth/
-│  ├─ dashboard/
-│  ├─ profile/
-│  ├─ leaderboard/
-│  ├─ categories/
-│  ├─ matchmaking/
-│  ├─ live-match/
-│  ├─ match-results/
-│  ├─ achievements/
-│  └─ admin/
-├─ layouts/               # PublicLayout, AuthenticatedLayout, AdminLayout
-├─ pages/                 # Route-level screens composed from features
-├─ routes/                # Route definitions, lazy imports, guards
-├─ services/              # apiClient, authService, profileService, categoryService, leaderboardService, matchService, socket service
-├─ hooks/                 # useAuth, useApiQuery, useSocketEvent, useMatchState, etc.
-├─ providers/             # QueryClientProvider, AuthProvider, SocketProvider, ErrorBoundary
-├─ lib/                   # Pure utilities, env parsing, formatting
-├─ styles/                # Design tokens, base styles, shared utilities
-├─ test/                  # Setup, render helpers, fixtures, MSW handlers
-└─ types/                 # Frontend-only UI types (shared DTOs come from packages/contracts)
+│  ├─ design-system/           # FoundationsPanel, ComponentsPanel, FeedbackPanel (living reference)
+│  └─ gameplay/
+│     ├─ components/           # PlayerScoreCard, OpponentStatus, CountdownTimer, QuestionCard, AnswerOption, MatchStatusIndicator, ConnectionStatus, MatchResultCard
+│     └─ preview/              # DuelPreview static assembly + tests
+├─ hooks/useFocusTrap.ts       # Drawer focus trap, Escape close, scroll lock, focus restore
+├─ pages/                      # OverviewPage, PlayPage, LeaderboardPage, ProfilePage, DesignSystemPage, NotFoundPage, RouteErrorPage (+ CSS)
+├─ styles/
+│  ├─ tokens.css               # Primitive + semantic design tokens (single source of truth)
+│  └─ base.css                 # Reset, document defaults, focus ring, skip link, reduced motion
+├─ test/setup.ts               # jest-dom, RTL cleanup, async timeout, test utilities
+├─ utils/cx.ts                 # Conditional class-name helper
+└─ main.tsx                    # Font imports, global CSS, React root
 ```
+
+Planned additions, created with the issues that need them:
+
+- `features/auth`, `features/dashboard`, `features/categories`, `features/matchmaking`, `features/leaderboard`, `features/profile`, `features/achievements`, `features/admin` — product slices in Phase 1-2. Realtime client/state lives alongside `features/gameplay` and a future `services/socket` layer in Phase 3.
+- `services/`, `lib/`, `types/` — centralized API client, env parsing, formatting and frontend-only types (#7 and feature issues).
+- `assets/` — only when real image/font/icon assets are added; icons currently live in `components/ui/Icon.tsx` as typed SVG glyphs.
 
 Rules:
 
-- `pages/` composes features and layouts; it does not contain large amounts of business logic.
-- Feature code stays inside its `features/<name>/` folder (components, hooks, helpers, tests).
-- Cross-feature reusable UI belongs in `components/ui/`; do not create duplicate buttons, inputs or modals.
-- Shared REST/socket access lives in `services/` and `hooks/`; no component calls `fetch` or creates sockets directly.
+- `pages/` composes features and primitives; it contains no business logic. Placeholder pages render `EmptyState` only and clearly state what is not implemented.
+- Feature-specific code stays inside `features/<name>/`; cross-feature reusable UI belongs in `components/ui` or `components/feedback`; shell pieces belong in `components/layout`.
+- Presentational gameplay components accept static props and own no sockets, timers, scoring or API calls.
+- Shared REST/socket access will live in `services/` and hooks; no component calls `fetch` or creates sockets directly.
+- Do not create empty folders to mirror a diagram; add each folder with real code.
 - The `@/` path alias maps to `apps/web/src/`.
 
-## 4. Routing and layouts
+## 4. Routing, shell and layouts
 
-- **Public routes:** landing, login, registration (and onboarding only if approved in the product flow).
-- **Authenticated routes:** dashboard, categories, matchmaking, live match, match results, profile, leaderboards, achievements.
-- **Admin routes:** admin dashboard and content/question/category management, accessible only to server-confirmed admin roles.
-- Layouts:
-  - `PublicLayout`: marketing/auth shell with semantic header, main and footer.
-  - `AuthenticatedLayout`: primary navigation, player summary, connection indicator slot, main content.
-  - `AdminLayout`: admin navigation and content-management shell, still using the same design system.
-- Use React Router layout routes and `lazy()` for route-level code splitting.
-- Route guards are a UX mechanism: unauthenticated users are redirected to login with a safe return path; non-admin users see a forbidden state. Backend authorization remains authoritative.
-- On navigation, update `document.title`, move focus to the main heading/main region and provide a skip link.
-- Provide not-found, forbidden and route-level error boundaries with recovery actions.
+### Implemented in UI-ARCH-001
+
+- **Router:** `createBrowserRouter` + `RouterProvider` in `app/App.tsx`; route tree in `app/router/routes.tsx` wrapped by `AppShell`.
+- **Routes (placeholders contain no business logic):**
+  - `/` — Overview (foundation narrative, design pillars, static scoreboard teaser).
+  - `/play` — static duel interface preview built from gameplay components (sample data, labeled "Preview data").
+  - `/leaderboard`, `/profile` — accessible placeholder pages explaining what arrives with Phase 2 and the approved REST contract.
+  - `/design` — living design-system reference (Foundations, Components, Feedback tabs).
+  - `*` — not-found page with recovery links; route-level error element with reload + overview actions.
+- **Code splitting:** every page is a `React.lazy` module; `AppShell` wraps `<Outlet />` in `Suspense` with `RouteFallback` (`Spinner` with a status label).
+- **Layout (`AppShell`):**
+  - Skip link to `#main-content`.
+  - Desktop/laptop (≥ 1024px): persistent left sidebar (`SidebarNav`) with brand, typed nav groups, active gold marker and build-status card.
+  - Tablet/mobile (< 1024px): sticky header with menu button + brand; opening navigation renders `MobileNavDrawer` via portal with `role="dialog"`, focus trap, Escape/backdrop/nav-click dismissal, scroll lock and focus restoration.
+  - Header on desktop shows section context, "Foundation preview" badge and compact `ProfilePreview`; on tablet shows brand + compact profile; on small mobile the profile area lives in the drawer.
+- **Titles & focus:** route `handle.title` drives `document.title` (`Overview` → "SkillDuels — Competitive learning arena"; others → "<Title> · SkillDuels"). On client-side pathname change (not initial load) focus moves to `<main id="main-content" tabIndex={-1}>`. `NavLink` marks the current page with `aria-current="page"`.
+- **Toast region:** `ToastProvider` wraps the router in `AppProviders`; notifications render in a fixed viewport outside page flow.
+
+### Planned in #6 and later
+
+- Public, authenticated and admin route groups plus guards once the REST contract (#2) defines session shape, token lifecycle and roles.
+- Unauthenticated users redirect to login with a safe return path; non-admin users see a forbidden state; backend authorization remains authoritative.
+- Final `PublicLayout`, `AuthenticatedLayout` and `AdminLayout` variants as landing/auth/dashboard/admin screens are implemented.
+- Sidebar navigation items for admin/dashboard are added only when those routes have real content.
 
 ## 5. State management
+
+Current state (UI-ARCH-001): local component state, route location, the toast context and drawer/modal focus state only. No server data, authentication or socket state exists yet. Target approach:
 
 | State type                                                    | Approach                                                                                                                                                                     |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -113,6 +139,8 @@ Required behavior:
 8. **Server-driven validation.** Client-side checks improve UX; server validation and errors are authoritative.
 
 ## 7. Socket.IO integration architecture
+
+Status: **planned — not yet connected.** Presentational gameplay components and the static `/play` preview exist from UI-ARCH-001, but there is no Socket.IO client, match state machine, timer or scoring logic in the app yet.
 
 The frontend does not contain a game engine. It renders authoritative server state. ADR-0002 records these principles; the concrete events come from Roshan's Socket.IO contract (#3).
 
@@ -172,34 +200,17 @@ idle -> joining -> waiting_for_opponent -> starting -> question_active
 
 The live match experience must render: loading/joining, waiting for opponent, match starting, question active, answer selected/submitting, answer accepted/rejected/expired feedback, opponent disconnected, reconnecting, question expired, match completed and server/recoverable error. Each state has visible text (not color alone) and appropriate assistive announcements.
 
-## 8. Styling and design direction
+## 8. Styling and design system
 
-The design system is implemented in issue #5 using CSS Modules and global tokens. This section records the proposed direction to keep Phase 1 work consistent with SkillDuels' identity: competitive, learning-focused, progress-oriented, trustworthy and clear.
+Implemented in UI-ARCH-001; the complete specification (palette, contrast pairs, typography scale, spacing, radii, shadows, motion, component inventory and gameplay rules) lives in [`design-system.md`](design-system.md).
 
-### 8.1 Candidate tokens (to be verified in #5)
-
-| Category    | Direction                                                                                                                                                                                            |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary     | Electric cyan/sky (`#38bdf8` / `#0ea5e9` family) for primary actions, focus and active competition states.                                                                                           |
-| Secondary   | Lime/green (`#a3e635` / `#22c55e` family) for progress, success and XP-positive feedback.                                                                                                            |
-| Accent      | Amber (`#f59e0b` family) for streaks/highlights and warning; red (`#ef4444` / `#f87171` family) for errors/destructive actions.                                                                      |
-| Surfaces    | Deep navy/slate dark theme baseline (`#070b14`, `#0f172a`, `#1e293b`), with light text (`#f1f5f9`) and muted slate (`#94a3b8`). A light theme is optional until must-have requirements are complete. |
-| Typography  | One sans-serif family stack (system UI or a self-hosted/open font added with approval); clear scale for display, headings, body, labels and mono for timers/numbers.                                 |
-| Spacing     | 4px base scale: 4, 8, 12, 16, 24, 32, 48, 64.                                                                                                                                                        |
-| Radii       | Small 6px, medium 10px, large 16px, pill for badges/avatars.                                                                                                                                         |
-| Shadows     | Restrained elevation tokens for cards, dropdowns and modals; avoid heavy shadows.                                                                                                                    |
-| Breakpoints | Desktop >= 1280px, laptop 1024-1279px, tablet 768-1023px, mobile < 768px (mobile-friendly support).                                                                                                  |
-| Motion      | Short 150-200ms transitions; respect `prefers-reduced-motion`; no distracting movement in live gameplay.                                                                                             |
-
-Contrast must be verified against WCAG AA before tokens are adopted; the values above are candidates, not approved tokens.
-
-### 8.2 Component rules
-
-- Define button variants (primary, secondary, ghost, danger) with default/hover/active/focus-visible/disabled/loading states.
-- Form fields include label, hint/error slots, required indicator, disabled/readonly and focus states with visible focus rings.
-- Status and feedback use text plus icons/color; optional sounds must be off by default and never the only cue.
-- Loading uses consistent spinners/skeletons; empty and error states include a clear next action.
-- Use CSS Modules scoped to components; global CSS is limited to tokens, reset/base styles and documented utilities.
+- **Direction — "The Duel Ledger":** dark-first ink navy surfaces, Arc Blue primary actions, Laurel Gold for focus/achievement/XP and Rally Teal for live/progress. A split-axis brand mark and mirrored score plates provide the signature; no neon glow, heavy glassmorphism or excessive gradients.
+- **Typography:** Bricolage Grotesque (display/headings), Instrument Sans (body/controls), JetBrains Mono (scores, timers, labels, ledger indices). Base body 16px; labels/captions 12px minimum.
+- **Tokens:** all values live in `styles/tokens.css` as primitive palette values mapped to semantic roles. Components consume semantic tokens only; raw hex values in component CSS are not allowed.
+- **Styling:** CSS Modules per component; `styles/base.css` holds reset, focus ring, skip link and reduced-motion defaults. No Tailwind, CSS-in-JS or global utility bloat.
+- **Focus:** a single 2px Laurel Gold `:focus-visible` outline with 2px offset (≥ 10:1 contrast on all surfaces) plus focus-within treatment on the input wrapper.
+- **Feedback:** buttons (primary/secondary/ghost/danger, 3 sizes, loading), fields (label/hint/error/disabled/compact), badges, avatars, cards, progress bars, modal, dropdown, tabs, spinner, skeleton, empty/error states and toast notifications.
+- **Gameplay UI:** eight presentational components under `features/gameplay/components` and a static assembly at `/play`; they cover score plates, opponent phase, countdown urgency, question card, answer feedback states, match phase, connection status and official result variants. They do not calculate scores, winners, XP or deadlines.
 
 ## 9. Accessibility checklist
 
@@ -208,7 +219,7 @@ Contrast must be verified against WCAG AA before tokens are adopted; the values 
 - Visible focus indicators with sufficient contrast; focus trap and Escape handling in modal dialogs.
 - Form labels, `aria-describedby` for hints/errors, `aria-invalid` on erroneous fields, inline error summary where helpful.
 - Live regions for submission feedback, score changes, connection status and match phase changes, used sparingly to avoid noise.
-- Answer options are operable as a radio group or buttons with clear selected/submitted/disabled states and keyboard shortcuts that do not conflict with assistive technology.
+- Answer options are native buttons (`AnswerOption`) with visible text tags for Selected/Correct/Incorrect, `aria-pressed` on selection and native Enter/Space activation; they never rely on color alone.
 - Color is never the only indicator; contrast meets WCAG AA; zoom up to 200% remains usable.
 - Countdown announcements are throttled (do not announce every second); urgent expiry can use an appropriate alert.
 - Respect `prefers-reduced-motion`.
@@ -226,14 +237,14 @@ Contrast must be verified against WCAG AA before tokens are adopted; the values 
 
 | Level                      | Tooling                                                                       | Coverage focus                                                                                                           |
 | -------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Unit/component             | Vitest + React Testing Library + jest-dom                                     | Primitives, forms, guards, hooks, live-match state rendering, error/loading states.                                      |
+| Unit/component             | Vitest + React Testing Library + jest-dom + user-event (jsdom)                | Primitives, feedback, modal/dropdown/tab keyboard behavior, gameplay components, static preview, shell/routing.          |
 | Routing                    | Vitest + RTL                                                                  | Public/protected/admin routes, redirects, not-found/forbidden.                                                           |
 | API integration (frontend) | Vitest + MSW                                                                  | Request shapes, success/error envelopes, validation errors, 401/403, retries/cancellation.                               |
 | Socket integration         | Vitest with mock socket server/event fixtures; real backend integration later | Subscription cleanup, duplicate/out-of-order events, reconnect snapshot, timer display behavior, completion handling.    |
 | End-to-end                 | Playwright (Phase 4)                                                          | Register/login, category selection, two-user match, live score, reconnect, results, progression and leaderboard updates. |
 | Accessibility/responsive   | Automated checks + manual keyboard/contrast/viewport review                   | WCAG AA target, desktop/laptop/tablet and mobile-friendly widths.                                                        |
 
-Current Phase 0 automated gate: `npm run check` (format, lint, type-check, test, build) executed in CI job `Web quality gates`.
+Current automated gate (UI-ARCH-001): `npm run check` (format check, ESLint with zero warnings, `tsc -b`, **17 test files / 50 tests**, production build) executed in CI job `Web quality gates`. Vitest runs with bounded workers (`maxWorkers: 4`) and 4s async-query timeout so jsdom suites remain deterministic on small runners.
 
 ## 12. Environment configuration
 
@@ -250,11 +261,16 @@ Rules:
 
 ## 13. Implementation sequence
 
-1. **Phase 0 (done in foundation PR):** tooling scaffold, test setup, CI gate, architecture docs.
-2. **Phase 1:** design system (#5), routing/layouts/guards (#6), API client/auth session (#7, blocked by #2), auth screens (#8, blocked by #2).
-3. **Phase 2:** dashboard, profile, categories, leaderboards, achievements, admin UI.
-4. **Phase 3:** socket client/state layer, matchmaking, live duel, results.
-5. **Phase 4:** integration, E2E, responsive, accessibility, error and reconnection testing.
-6. **Phase 5:** deployment, verification, documentation, demo.
+1. **Phase 0 (complete, PR #9):** workspace tooling, scaffold, CI gate, architecture and contract governance.
+2. **Phase 1 (in progress):**
+   - **UI-ARCH-001 (this task):** design tokens, fonts, 15 reusable primitives, app shell with responsive navigation, app router with lazy placeholders, living `/design` reference, presentational gameplay components + `/play` static preview, component/shell tests and documentation. Closes issue #5 and establishes the shell portion of #6.
+   - **#6 remainder:** route guards, authenticated/admin route groups once #2 is approved.
+   - **#7 (blocked by #2):** API client, TanStack Query, MSW, auth/session services.
+   - **#8 (blocked by #2/#7):** registration/login/onboarding wired to the approved auth API.
+   - **#10/#11 (Prashik) and #3/#4/#12 (Roshan):** backend scaffold, auth APIs and gameplay contracts/implementation in parallel.
+3. **Phase 2:** dashboard, profile, categories, leaderboards, achievements, admin UI against approved APIs.
+4. **Phase 3:** Socket.IO client/state layer, matchmaking, live duel wiring, official results and progression refresh.
+5. **Phase 4:** integration, E2E (two users), responsive, accessibility, error and reconnection testing.
+6. **Phase 5:** deployment, production verification, documentation, demo.
 
 Detailed tasks are in [`docs/project-management/backlog.md`](../project-management/backlog.md).
