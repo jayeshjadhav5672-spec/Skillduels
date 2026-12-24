@@ -1,34 +1,37 @@
 import { cx } from '@/utils/cx'
 import { Avatar } from '@/components/ui/Avatar'
-import { Badge } from '@/components/ui/Badge'
 import styles from './ProfilePreview.module.css'
 
 export interface ProfilePreviewProps {
+  name: string
+  avatarUrl?: string | null
+  meta?: string
   compact?: boolean
   className?: string
 }
 
 /**
- * Static placeholder for the authenticated player area.
- * Deliberately makes no claim of a real session until WEB-001 wires authentication.
+ * Session-driven player summary. Renders the authenticated principal supplied
+ * by the session adapter; never fabricates a signed-in identity.
  */
-export function ProfilePreview({ compact = false, className }: ProfilePreviewProps) {
+export function ProfilePreview({
+  name,
+  avatarUrl,
+  meta = 'Signed in',
+  compact = false,
+  className,
+}: ProfilePreviewProps) {
   return (
     <div
       role="group"
       className={cx(styles.root, compact ? styles.compact : styles.full, className)}
-      aria-label="Player profile preview"
+      aria-label={`Session profile: ${name}`}
     >
-      <Avatar name="Guest player" size={compact ? 'sm' : 'md'} />
+      <Avatar name={name} src={avatarUrl ?? undefined} size={compact ? 'sm' : 'md'} />
       <div className={styles.text}>
-        <span className={styles.name}>Guest player</span>
-        <span className={styles.meta}>{compact ? 'Preview' : 'Preview profile'}</span>
+        <span className={styles.name}>{name}</span>
+        <span className={styles.meta}>{meta}</span>
       </div>
-      {!compact ? (
-        <Badge tone="neutral" size="sm">
-          Shell
-        </Badge>
-      ) : null}
     </div>
   )
 }

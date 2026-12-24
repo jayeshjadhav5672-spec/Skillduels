@@ -28,6 +28,7 @@ export interface DropdownProps {
   items: DropdownItem[]
   triggerVariant?: ButtonVariant
   triggerSize?: ButtonSize
+  triggerAriaLabel?: string
   leadingIcon?: ReactNode
   align?: 'start' | 'end'
   fullWidth?: boolean
@@ -39,6 +40,7 @@ export function Dropdown({
   items,
   triggerVariant = 'secondary',
   triggerSize = 'md',
+  triggerAriaLabel,
   leadingIcon,
   align = 'start',
   fullWidth = false,
@@ -191,6 +193,7 @@ export function Dropdown({
         size={triggerSize}
         leftIcon={leadingIcon}
         rightIcon={<Icon name="chevronDown" size={16} />}
+        aria-label={triggerAriaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

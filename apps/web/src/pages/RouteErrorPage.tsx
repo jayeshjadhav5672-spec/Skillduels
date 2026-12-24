@@ -1,26 +1,31 @@
+import { AccessStateScreen } from '@/app/states/AccessStateScreen'
+import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
-import { ErrorState } from '@/components/feedback/ErrorState'
-import { BrandMark } from '@/components/layout/BrandMark'
-import styles from './RouteErrorPage.module.css'
+import { Icon } from '@/components/ui/Icon'
 
 export default function RouteErrorPage() {
   return (
-    <div className={styles.page}>
-      <div className={styles.panel}>
-        <div className={styles.brandRow}>
-          <BrandMark />
-        </div>
-        <ErrorState
-          title="This view hit a snag"
-          description="An unexpected error interrupted the page. Reload to try again, or return to the arena overview. No match or account state is affected by this shell preview."
-          onRetry={() => window.location.reload()}
-          action={
-            <ButtonLink to="/" variant="ghost">
-              Back to overview
-            </ButtonLink>
-          }
-        />
-      </div>
-    </div>
+    <AccessStateScreen
+      pageTitle="Something went wrong"
+      eyebrow="Route error"
+      title="This view hit a snag"
+      description="An unexpected error interrupted the page. Reload to try again, or return to the arena overview. No account or match state is affected by this view error."
+      tone="error"
+      actions={
+        <>
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Icon name="refresh" size={16} />}
+            onClick={() => window.location.reload()}
+          >
+            Reload page
+          </Button>
+          <ButtonLink to="/" variant="ghost">
+            Back to overview
+          </ButtonLink>
+        </>
+      }
+    />
   )
 }
