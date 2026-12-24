@@ -17,6 +17,7 @@
 | ---------- | ---------- | ------ | ---------------------------------------------------------------------------------------------------- |
 | v0.1-draft | 2026-12-24 | Roshan | Initial proposed Socket.IO gameplay contract covering RT-01 through RT-14 and Section 3 open topics. |
 | v0.1-draft | 2026-12-24 | Roshan | Cross-referenced Prashik's draft REST API v0.1 (`feature/2-rest-api-contract-v0-1`, `4b2e1bb`): `AuthSessionValidator`, JWT claims (`sub`/`sid`/`jti`/`typ`/`iss`/`aud`), zero-PII tokens, session-revocation disconnect hook, and `MatchHistoryReader`. |
+| v0.1-draft | 2026-12-24 | Roshan | Final pre-PR reconciliation: canonical auth error codes (`UNAUTHENTICATED`/`INVALID_TOKEN`/`TOKEN_EXPIRED`/`SESSION_REVOKED`/`ACCOUNT_SUSPENDED`/`ACCOUNT_DISABLED`), `session:revoked` handling, 15-min JWT active-match policy, 24-hex ObjectId examples, `NO_RESULT`/`FORFEITED`/`MatchHistoryOutcome` mapping, restart recovery, and transactional outbox alignment with #4. |
 
 ---
 
@@ -33,7 +34,7 @@
 | Heartbeat / timeouts   | Socket.IO defaults as starting baseline (`pingInterval: 25000`, `pingTimeout: 20000`); tune with staging latency measurements                 | Proposed           |
 | Client ack timeout     | `5000 ms` recommended on client emits; timeouts trigger safe retry (with same idempotency key) or `match:sync`                                | Proposed           |
 | Serialization          | JSON payloads only; no binary payloads required in v0.1                                                                                       | Proposed           |
-| Timestamps & IDs       | All timestamps are ISO 8601 UTC strings (e.g. `2026-12-24T10:15:00.000Z`); all IDs are opaque non-empty strings                               | Proposed (#2 / #3) |
+| Timestamps & IDs       | All timestamps are ISO 8601 UTC strings (e.g. `2026-12-24T10:15:00.000Z`). Entity IDs (`userId`, `matchId`, `categoryId`, `questionId`, `queueEntryId`) are lowercase 24-hex MongoDB ObjectId strings (`^[a-f0-9]{24}$`), matching REST v0.1 (`_id`/`__v` never exposed). Client idempotency keys (`clientRequestId`, `idempotencyKey`) are UUIDv4 strings. | Proposed (#2 / #3) |
 | Event naming           | Lowercase `<domain>:<action>` (e.g. `queue:join`, `question:presented`, `match:completed`)                                                    | Proposed           |
 | Shared contract types  | Source of truth here; mirror into `packages/contracts` after #2, #3, and #4 are approved                                                      | Planned            |
 
@@ -70,36 +71,83 @@ const socket = io(`${SOCKET_URL}/gameplay`, {
 
 ### 2.2 Server-side verification rules
 
-1. The gateway delegates JWT and session verification to Prashik's shared `AuthSessionValidator` helper (`apps/api/src/modules/auth/` — no duplicated JWT logic in `realtime/`).
+1. The gateway delegates JWT and session verification to Prashik's shared `AuthSessionValidator` interface (`apps/api/src/modules/auth/` — no duplicated JWT logic or direct `auth_sessions` queries in `realtime/`):
+
+   ```ts
+   export interface AuthenticatedIdentity {
+     userId: string // 24-hex ObjectId === JWT sub
+     sessionId: string // UUIDv4 === JWT sid
+     role: 'player' | 'admin'
+     accountStatus: 'active'
+   }
+
+   export interface AuthSessionValidator {
+     verifyAccessTokenAndSession(token: string): Promise<AuthenticatedIdentity>
+     // Throws typed AuthError codes:
+     // TOKEN_EXPIRED | INVALID_TOKEN | SESSION_REVOKED | ACCOUNT_SUSPENDED | ACCOUNT_DISABLED
+   }
+   ```
+
 2. Aligned with Prashik's draft REST API contract v0.1 (`feature/2-rest-api-contract-v0-1`, commit `4b2e1bb`, **not yet approved**):
-   - Access JWT uses pinned `HS256` with `iss: 'skillduels-api'`, `aud: 'skillduels-clients'`, `typ: 'access'`, `sub` (24-hex ObjectId = canonical `userId`), `sid` (UUIDv4 session ID), `jti` (UUIDv4), `role` (`'player' | 'admin'`), and 15-minute TTL (`exp`). Refresh cookies (`sd_rt`) are **never** sent to Socket.IO.
+   - Access JWT uses pinned `HS256` with `iss: 'skillduels-api'`, `aud: 'skillduels-clients'`, `typ: 'access'`, `sub` (24-hex ObjectId = canonical `userId`), `sid` (UUIDv4 session ID), `jti` (UUIDv4), `role` (`'player' | 'admin'`), and **15-minute TTL** (`900 s`). Refresh cookies (`sd_rt`) are **never** sent to Socket.IO.
    - `AuthSessionValidator` validates the signature, `iss`/`aud`/`exp` (max 5s clock tolerance), `typ === 'access'`, active non-revoked `auth_sessions` record for `sid`, and `users.status === 'active'`.
    - Because the access JWT carries **zero PII**, `displayName` and `avatarUrl` are loaded via Prashik's user/profile read boundary after verification rather than read from JWT claims.
-3. Missing, malformed, expired, revoked, suspended, or disabled-account credentials are rejected in connection middleware via `next(err)` before any event listeners attach.
-4. On success, the gateway stores the verified identity on `socket.data.user` (`{ userId, sessionId, role, accountStatus, displayName, avatarUrl? }`). All subsequent event handlers derive actor identity strictly from `socket.data.user.userId` and **never** from client-supplied `userId` fields.
-5. On REST `logout` or `logout-all`, Prashik's auth module invokes a Socket.IO disconnect hook (exact in-process interface confirmed in #10/#11) to disconnect active sockets bound to the revoked `sid`. On client logout, the client also calls `socket.disconnect()`.
+3. Missing or malformed `handshake.auth.token` returns `UNAUTHENTICATED`; all other failures map 1:1 to `AuthSessionValidator` codes (`INVALID_TOKEN`, `TOKEN_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_DISABLED`) and reject in connection middleware via `next(err)` before any event listeners attach.
+4. On success, the gateway stores the verified identity on `socket.data.user` (`{ userId, sessionId, role, accountStatus, displayName, avatarUrl }`) and joins internal server-only index rooms `user:<userId>` and `session:<sessionId>` (never exposed as client operations). All subsequent event handlers derive actor identity strictly from `socket.data.user.userId` and **never** from client-supplied `userId` fields.
 
-> **Open dependency on Prashik (#2):** Both contracts are currently drafts (`feature/2-rest-api-contract-v0-1` and `docs/3-socketio-gameplay-contract-v0-1`). Confirm exact `AuthSessionValidator` TypeScript signature, session-revocation disconnect hook contract, error code alignment (`TOKEN_EXPIRED` vs `AUTH_TOKEN_EXPIRED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_DISABLED`), and mid-match token-expiry behavior during joint PR review.
+### 2.3 Session revocation handling (`onSessionRevoked` / `onAllSessionsRevoked`)
 
-### 2.3 Connection error shape (`connect_error`)
+To avoid circular imports between `auth/` and `realtime/`, the gateway registers two callbacks at application bootstrap (`apps/api` #10):
+
+- `onSessionRevoked(sessionId: string)` — triggered on REST `logout` or refresh-token reuse revocation for a single session.
+- `onAllSessionsRevoked(userId: string)` — triggered on REST `logout-all`, `ACCOUNT_SUSPENDED`, or `ACCOUNT_DISABLED`.
+
+When invoked, the gateway:
+1. Emits `session:revoked` to every matching socket in `session:<sessionId>` or `user:<userId>`:
+
+   ```json
+   {
+     "code": "SESSION_REVOKED",
+     "message": "Your session has ended. Please sign in again.",
+     "reason": "LOGOUT",
+     "revokedAt": "2026-12-24T10:15:30.000Z"
+   }
+   ```
+
+   (`reason`: `'LOGOUT' | 'LOGOUT_ALL' | 'TOKEN_REUSE' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_DISABLED'`).
+2. Removes affected sockets from the matchmaking queue immediately.
+3. For an active match: marks the player `DISCONNECTED` with standard `30 s` grace if `LOGOUT`/`LOGOUT_ALL` (in case they re-authenticate on another device; open policy question — confirm in #2/#3), or marks match `FORFEITED` immediately if `ACCOUNT_SUSPENDED` / `ACCOUNT_DISABLED` (proposed).
+4. Calls `socket.disconnect(true)` and cleans up all room memberships and listeners.
+
+> **Open dependency on Prashik (#2):** Both contracts are currently drafts (`feature/2-rest-api-contract-v0-1` and `docs/3-socketio-gameplay-contract-v0-1`). Confirm the final `AuthSessionValidator` signature, callback registration API, and `NO_RESULT` addition to `MatchHistoryOutcome` during joint PR review.
+
+### 2.4 Connection error shape (`connect_error`)
 
 When handshake authentication or version negotiation fails, Socket.IO fires `connect_error` with `err.message` set to the machine-readable code and `err.data` matching:
 
 ```json
 {
-  "code": "AUTH_TOKEN_EXPIRED",
-  "message": "Your session has expired. Please sign in again.",
+  "code": "TOKEN_EXPIRED",
+  "message": "Your session has expired. Please refresh your session and reconnect.",
   "retryable": false,
-  "requestId": "req_01JEXAMPLE0000000000000000"
+  "requestId": "676a8c002f4b3a001c8e4001"
 }
 ```
 
-### 2.4 Mid-connection token expiry (Open Decision)
+### 2.5 15-minute JWT expiry policy during active matches
 
-- **Proposed default:** Re-verify JWT expiry at handshake and on `match:join` / `queue:join`. If an access token expires while a player is actively inside a live match, do not kick the player mid-question; require a fresh token on the next reconnect (or an optional `auth:refresh` event if Prashik adopts short-lived access tokens with refresh rotation in #2).
-- **Decision owners:** Prashik + Shravan + Roshan (see [Section 11](#11-open-decisions-requiring-team-confirmation)).
+Because REST v0.1 sets access JWT TTL to **15 minutes (`900 s`)**, a live match (or queue + match flow) can cross `exp`:
 
-### 2.5 Duplicate tabs / multiple connections
+- **Mandatory verification gates:** `AuthSessionValidator.verifyAccessTokenAndSession(token)` always runs on:
+  1. Initial Socket.IO handshake.
+  2. `queue:join` (prevents expired tokens from entering new matches).
+  3. Every reconnect handshake prior to `match:join` / `match:sync`.
+- **During an already-connected active match:**
+  - The server does **not** forcibly kick a player mid-question merely because `exp` elapsed while connected, because session revocations/suspensions already propagate immediately via `onSessionRevoked` / `onAllSessionsRevoked`.
+  - **Recommended frontend flow (Proposed — confirm with Shravan & Prashik):** Before `exp`, the client silently calls REST `POST /api/v1/auth/refresh` (single-flight). If the client reconnects after a drop, it supplies the fresh access JWT in `handshake.auth.token`. An optional `auth:refresh` (`{ token }`) socket event is listed in Open Decisions if in-place token rotation on long-lived idle sockets is desired without reconnecting.
+- **On `TOKEN_EXPIRED` during reconnect:** The frontend refreshes via `POST /api/v1/auth/refresh` once and retries the Socket.IO connection with the new access JWT before resuming via `match:join` / `match:sync`.
+
+### 2.6 Duplicate tabs / multiple connections
 
 - **Proposed default (single active session per player per match):** When a user authenticates a second socket while an earlier socket is connected:
   - The server emits `session:replaced` (`{ reason: 'NEW_CONNECTION', replacedAt }`) to the older socket and removes it from matchmaking/match rooms before disconnecting it.
@@ -134,28 +182,31 @@ Asynchronous or out-of-band errors (not tied to a direct emit ack) are sent via 
 
 ### 3.2 Error codes
 
-| Code                       | Scope         | Retryable | Meaning                                                                   |
-| -------------------------- | ------------- | --------- | ------------------------------------------------------------------------- |
-| `AUTH_REQUIRED`            | Handshake     | No        | No token was provided in `socket.handshake.auth.token`                    |
-| `AUTH_TOKEN_INVALID`       | Handshake     | No        | Token signature, structure, or claims are invalid                         |
-| `AUTH_TOKEN_EXPIRED`       | Handshake/Ack | No        | Token is expired; client should refresh/re-authenticate (reconcile name with #2 `TOKEN_EXPIRED`) |
-| `ACCOUNT_SUSPENDED`        | Handshake     | No        | Account is suspended (aligned with #2 draft)                              |
-| `AUTH_ACCOUNT_DISABLED`    | Handshake     | No        | Account is disabled (reconcile name with #2 `ACCOUNT_DISABLED`)           |
-| `CONTRACT_VERSION_MISMATCH`| Handshake     | No        | Client requested an unsupported contract version                          |
-| `VALIDATION_ERROR`         | Ack           | No        | Payload failed schema validation (`details` lists invalid fields)         |
-| `RATE_LIMITED`             | Ack / Event   | Yes       | Too many requests/events in window                                        |
-| `CATEGORY_NOT_FOUND`       | Ack           | No        | Requested category does not exist or is inactive                          |
-| `ALREADY_IN_QUEUE`         | Ack           | No        | Player is already queued for a different category                         |
-| `ALREADY_IN_MATCH`         | Ack           | No        | Player cannot queue while assigned to an active match                     |
-| `NOT_IN_QUEUE`             | Ack           | No        | Optional status error if strict cancel is chosen (default is idempotent)  |
-| `MATCH_NOT_FOUND`          | Ack           | No        | Match ID does not exist or expired from lookup window                     |
-| `MATCH_ACCESS_DENIED`      | Ack           | No        | Authenticated user is not a participant in the specified match            |
-| `MATCH_NOT_ACTIVE`         | Ack           | No        | Action requires an active match (e.g. answering after completion)         |
-| `QUESTION_NOT_ACTIVE`      | Ack           | No        | Submitted `questionId` / `questionIndex` is not the active question       |
-| `ANSWER_LATE`              | Ack           | No        | Server received answer after `deadlineAt` (+ server buffer, if enabled)   |
-| `ALREADY_ANSWERED`         | Ack           | No        | Player already submitted a *different* option for this question           |
-| `INVALID_OPTION`           | Ack           | No        | `selectedOptionId` does not belong to the active question                 |
-| `INTERNAL_ERROR`           | Ack / Event   | Yes       | Unexpected server failure; stack traces and internals are never exposed   |
+Auth error codes match Prashik's REST API v0.1 draft (`feature/2-rest-api-contract-v0-1` Section 7 & 11.1) exactly so the frontend uses one shared error map across REST and Socket.IO.
+
+| Code                        | Scope         | Retryable | Meaning                                                                   |
+| --------------------------- | ------------- | --------- | ------------------------------------------------------------------------- |
+| `UNAUTHENTICATED`           | Handshake     | No        | Missing or malformed `socket.handshake.auth.token` (aligned with #2)      |
+| `INVALID_TOKEN`             | Handshake     | No        | Invalid JWT signature, `iss`, `aud`, or `typ` (aligned with #2)           |
+| `TOKEN_EXPIRED`             | Handshake/Ack | Once*     | Access JWT expired; refresh via REST `POST /api/v1/auth/refresh` and reconnect |
+| `SESSION_REVOKED`           | Handshake/Evt | No        | Session revoked (`logout`, `logout-all`, or token reuse; aligned with #2) |
+| `ACCOUNT_SUSPENDED`         | Handshake/Evt | No        | Account temporarily suspended (aligned with #2)                           |
+| `ACCOUNT_DISABLED`          | Handshake/Evt | No        | Account permanently disabled (aligned with #2)                            |
+| `CONTRACT_VERSION_MISMATCH` | Handshake     | No        | Client requested an unsupported Socket.IO contract version                |
+| `VALIDATION_ERROR`          | Ack           | No        | Payload failed schema validation (`details` lists invalid fields)         |
+| `RATE_LIMITED`              | Ack / Event   | Yes       | Too many requests/events in window                                        |
+| `CATEGORY_NOT_FOUND`        | Ack           | No        | Requested category does not exist or is inactive (aligned with #2)        |
+| `ALREADY_IN_QUEUE`          | Ack           | No        | Player is already queued for a different category                         |
+| `ALREADY_IN_MATCH`          | Ack           | No        | Player cannot queue while assigned to an active match                     |
+| `NOT_IN_QUEUE`              | Ack           | No        | Optional status error if strict cancel is chosen (default is idempotent)  |
+| `MATCH_NOT_FOUND`           | Ack           | No        | Match ID does not exist or expired from lookup window                     |
+| `MATCH_ACCESS_DENIED`       | Ack           | No        | Authenticated user is not a participant in the specified match            |
+| `MATCH_NOT_ACTIVE`          | Ack           | No        | Action requires an active match (e.g. answering after completion)         |
+| `QUESTION_NOT_ACTIVE`       | Ack           | No        | Submitted `questionId` / `questionIndex` is not the active question       |
+| `ANSWER_LATE`               | Ack           | No        | Server received answer after `deadlineAt` (+ server buffer, if enabled)   |
+| `ALREADY_ANSWERED`          | Ack           | No        | Player already submitted a *different* option for this question           |
+| `INVALID_OPTION`            | Ack           | No        | `selectedOptionId` does not belong to the active question                 |
+| `INTERNAL_ERROR`            | Ack / Event   | Yes       | Unexpected server failure; stack traces and internals are never exposed   |
 
 ---
 
@@ -179,9 +230,10 @@ Clients **never** emit raw Socket.IO room join/leave events. All room membership
 
 | Event                | Trigger                                            | Audience             | Contains `matchVersion` / `sequence`? |
 | -------------------- | -------------------------------------------------- | -------------------- | ------------------------------------- |
-| `session:ready`      | Successful authenticated handshake                 | Connecting socket    | No (session-scoped)                   |
-| `session:replaced`   | Newer tab/socket superseded older connection       | Older socket         | No (session-scoped)                   |
-| `queue:updated`      | Queue joined, cancelled, matched, or timed out     | Queued user          | No (queue-scoped)                     |
+| `session:ready`       | Successful authenticated handshake                 | Connecting socket    | No (session-scoped)                   |
+| `session:replaced`    | Newer tab/socket superseded older connection       | Older socket         | No (session-scoped)                   |
+| `session:revoked`     | `onSessionRevoked` / `onAllSessionsRevoked` fired  | Revoked socket(s)    | No (session-scoped)                   |
+| `queue:updated`       | Queue joined, cancelled, matched, or timed out     | Queued user          | No (queue-scoped)                     |
 | `match:found`        | Two eligible players paired into a new match       | Both participants    | Yes (`matchVersion: 1`, `sequence: 1`) |
 | `match:started`      | Pre-match countdown finished; match goes live      | Both participants    | Yes                                   |
 | `match:snapshot`     | Authoritative full snapshot pushed on start/resume | Target participant   | Yes                                   |
@@ -203,7 +255,7 @@ Clients **never** emit raw Socket.IO room join/leave events. All room membership
 ```json
 {
   "contractVersion": "0.1",
-  "userId": "usr_01JPLAYER_A",
+  "userId": "676a8c1e2f4b3a001c8e4d12",
   "displayName": "Aarav",
   "serverTime": "2026-12-24T10:15:00.000Z",
   "queueStatus": "IDLE",
@@ -215,8 +267,8 @@ Clients **never** emit raw Socket.IO room join/leave events. All room membership
 
 ```json
 {
-  "categoryId": "cat_javascript",
-  "idempotencyKey": "q_9f8e7d6c-5b4a-3210-9876-543210abcdef"
+  "categoryId": "676a8d002f4b3a001c8e4e01",
+  "idempotencyKey": "9f8e7d6c-5b4a-4210-9876-543210abcdef"
 }
 ```
 
@@ -227,8 +279,8 @@ Ack (`ok: true`):
   "ok": true,
   "serverTime": "2026-12-24T10:15:01.120Z",
   "data": {
-    "queueEntryId": "qe_01JQUEUE0001",
-    "categoryId": "cat_javascript",
+    "queueEntryId": "676a90002f4b3a001c8e5000",
+    "categoryId": "676a8d002f4b3a001c8e4e01",
     "status": "QUEUED",
     "joinedAt": "2026-12-24T10:15:01.100Z",
     "estimatedWaitMs": 8000
@@ -238,16 +290,16 @@ Ack (`ok: true`):
 
 Duplicate `queue:join` with the **same** `categoryId` returns `ok: true` with the existing `queueEntryId` and `joinedAt`. Joining a **different** category while queued returns `ok: false` with `ALREADY_IN_QUEUE`.
 
-`queue:cancel` request: `{ "idempotencyKey": "qc_1234" }` (optional key).
+`queue:cancel` request: `{ "idempotencyKey": "1a2b3c4d-5e6f-4789-8012-3456789abcde" }` (optional UUIDv4 key).
 `queue:cancel` ack returns `status: 'CANCELLED'` or `'NOT_QUEUED'` (safe to retry).
 
 ### 5.3 `match:found` (Server -> Client)
 
 ```json
 {
-  "matchId": "mat_01JMATCH0001",
+  "matchId": "676a91002f4b3a001c8e5001",
   "category": {
-    "id": "cat_javascript",
+    "id": "676a8d002f4b3a001c8e4e01",
     "name": "JavaScript",
     "iconKey": "js"
   },
@@ -255,13 +307,13 @@ Duplicate `queue:join` with the **same** `categoryId` returns `ok: true` with th
   "questionCount": 5,
   "participants": [
     {
-      "userId": "usr_01JPLAYER_A",
+      "userId": "676a8c1e2f4b3a001c8e4d12",
       "displayName": "Aarav",
       "avatarUrl": null,
       "connectionState": "CONNECTED"
     },
     {
-      "userId": "usr_01JPLAYER_B",
+      "userId": "676a8c1e2f4b3a001c8e4d99",
       "displayName": "Diya",
       "avatarUrl": null,
       "connectionState": "CONNECTED"
@@ -346,8 +398,8 @@ Every `MatchSnapshot` is strictly **self-contained**: on join, resume, or reconn
 
 ```json
 {
-  "matchId": "mat_01JMATCH0001",
-  "questionId": "q_01JQ001",
+  "matchId": "676a91002f4b3a001c8e5001",
+  "questionId": "676a8e002f4b3a001c8e4f01",
   "questionIndex": 1,
   "totalQuestions": 5,
   "prompt": "Which HTTP status code represents a successful resource creation?",
@@ -372,11 +424,11 @@ Every `MatchSnapshot` is strictly **self-contained**: on join, resume, or reconn
 
 ```json
 {
-  "matchId": "mat_01JMATCH0001",
-  "questionId": "q_01JQ001",
+  "matchId": "676a91002f4b3a001c8e5001",
+  "questionId": "676a8e002f4b3a001c8e4f01",
   "questionIndex": 1,
   "selectedOptionId": "opt_b",
-  "clientRequestId": "ans_550e8400-e29b-41d4-a716-446655440000"
+  "clientRequestId": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
@@ -387,8 +439,8 @@ First valid submission ack (`ok: true`):
   "ok": true,
   "serverTime": "2026-12-24T10:15:10.450Z",
   "data": {
-    "matchId": "mat_01JMATCH0001",
-    "questionId": "q_01JQ001",
+    "matchId": "676a91002f4b3a001c8e5001",
+    "questionId": "676a8e002f4b3a001c8e4f01",
     "accepted": true,
     "duplicate": false,
     "submittedAt": "2026-12-24T10:15:10.440Z",
@@ -404,8 +456,8 @@ Retry with the **same** `clientRequestId` (or same `selectedOptionId` for the sa
   "ok": true,
   "serverTime": "2026-12-24T10:15:11.010Z",
   "data": {
-    "matchId": "mat_01JMATCH0001",
-    "questionId": "q_01JQ001",
+    "matchId": "676a91002f4b3a001c8e5001",
+    "questionId": "676a8e002f4b3a001c8e4f01",
     "accepted": true,
     "duplicate": true,
     "submittedAt": "2026-12-24T10:15:10.440Z",
@@ -422,10 +474,10 @@ Submission of a **different** `selectedOptionId` after an answer is already reco
 
 ```json
 {
-  "matchId": "mat_01JMATCH0001",
-  "questionId": "q_01JQ001",
+  "matchId": "676a91002f4b3a001c8e5001",
+  "questionId": "676a8e002f4b3a001c8e4f01",
   "questionIndex": 1,
-  "opponentUserId": "usr_01JPLAYER_A",
+  "opponentUserId": "676a8c1e2f4b3a001c8e4d12",
   "answeredAt": "2026-12-24T10:15:10.440Z",
   "matchVersion": 3,
   "sequence": 4
@@ -438,15 +490,15 @@ Handles both early completion (`ALL_ANSWERED`) and timer expiry (`TIMEOUT`). Cli
 
 ```json
 {
-  "matchId": "mat_01JMATCH0001",
-  "questionId": "q_01JQ001",
+  "matchId": "676a91002f4b3a001c8e5001",
+  "questionId": "676a8e002f4b3a001c8e4f01",
   "questionIndex": 1,
   "reason": "TIMEOUT",
   "correctOptionId": "opt_b",
   "explanation": "201 Created indicates the request succeeded and created a new resource.",
   "results": [
     {
-      "userId": "usr_01JPLAYER_A",
+      "userId": "676a8c1e2f4b3a001c8e4d12",
       "answered": true,
       "selectedOptionId": "opt_b",
       "isCorrect": true,
@@ -455,7 +507,7 @@ Handles both early completion (`ALL_ANSWERED`) and timer expiry (`TIMEOUT`). Cli
       "newScore": 150
     },
     {
-      "userId": "usr_01JPLAYER_B",
+      "userId": "676a8c1e2f4b3a001c8e4d99",
       "answered": false,
       "selectedOptionId": null,
       "isCorrect": false,
@@ -477,10 +529,10 @@ Handles both early completion (`ALL_ANSWERED`) and timer expiry (`TIMEOUT`). Cli
 
 ```json
 {
-  "matchId": "mat_01JMATCH0001",
+  "matchId": "676a91002f4b3a001c8e5001",
   "scores": [
-    { "userId": "usr_01JPLAYER_A", "score": 150, "correctCount": 1, "answeredCount": 1 },
-    { "userId": "usr_01JPLAYER_B", "score": 0, "correctCount": 0, "answeredCount": 0 }
+    { "userId": "676a8c1e2f4b3a001c8e4d12", "score": 150, "correctCount": 1, "answeredCount": 1 },
+    { "userId": "676a8c1e2f4b3a001c8e4d99", "score": 0, "correctCount": 0, "answeredCount": 0 }
   ],
   "matchVersion": 4,
   "sequence": 6,
@@ -492,8 +544,8 @@ Handles both early completion (`ALL_ANSWERED`) and timer expiry (`TIMEOUT`). Cli
 
 ```json
 {
-  "matchId": "mat_01JMATCH0001",
-  "userId": "usr_01JPLAYER_B",
+  "matchId": "676a91002f4b3a001c8e5001",
+  "userId": "676a8c1e2f4b3a001c8e4d99",
   "state": "DISCONNECTED",
   "graceDeadlineAt": "2026-12-24T10:15:52.000Z",
   "reason": "TRANSPORT_CLOSE",
@@ -503,22 +555,27 @@ Handles both early completion (`ALL_ANSWERED`) and timer expiry (`TIMEOUT`). Cli
 }
 ```
 
-### 5.11 `match:completed` (Server -> Client)
+### 5.11 `match:completed` and `progression:updated` (Server -> Client, aligned with #4)
 
-Aligned with the candidate completion fields in [match-completion-integration.md (#4)](match-completion-integration.md#4-draft-canonical-completion-payload-not-final). **Final progression fields and refresh mechanism remain pending [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4).**
+**Recommended persistence & handoff sequence (pending joint sign-off in [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)):**
+
+1. Match engine atomically persists the finalized official `match` result **and** a transactional `outbox_events` record (`eventId`, `matchId`, canonical `MatchCompleted` payload) inside one MongoDB transaction *(requires replica-set support — confirm with Prashik in [#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10))*.
+2. Immediately after commit, the gateway emits `match:completed` with `progressionStatus: "PENDING"` and **no** XP/badge/rank values.
+3. The outbox relay dispatches at-least-once to Prashik's in-process progression service, which applies XP/badges/leaderboards **exactly once** using `eventId` / `matchId` and per-user stable reward idempotency keys (with retry, lease recovery, and dead-letter handling).
+4. Clients refresh progression via REST (`GET /api/v1/progression/me`, etc.) or — if approved in #4 — react to `progression:updated` below.
 
 ```json
 {
-  "matchId": "mat_01JMATCH0001",
-  "categoryId": "cat_javascript",
+  "matchId": "676a91002f4b3a001c8e5001",
+  "categoryId": "676a8d002f4b3a001c8e4e01",
   "status": "COMPLETED",
   "outcome": "WIN",
-  "winnerUserId": "usr_01JPLAYER_A",
+  "winnerUserId": "676a8c1e2f4b3a001c8e4d12",
   "endReason": "ALL_QUESTIONS_COMPLETED",
   "questionCount": 5,
   "participants": [
     {
-      "userId": "usr_01JPLAYER_A",
+      "userId": "676a8c1e2f4b3a001c8e4d12",
       "displayName": "Aarav",
       "score": 680,
       "correctCount": 4,
@@ -526,7 +583,7 @@ Aligned with the candidate completion fields in [match-completion-integration.md
       "outcome": "WIN"
     },
     {
-      "userId": "usr_01JPLAYER_B",
+      "userId": "676a8c1e2f4b3a001c8e4d99",
       "displayName": "Diya",
       "score": 410,
       "correctCount": 3,
@@ -538,7 +595,7 @@ Aligned with the candidate completion fields in [match-completion-integration.md
   "completedAt": "2026-12-24T10:16:30.000Z",
   "progressionStatus": "PENDING",
   "progressionRefetchHint": {
-    "strategy": "REST_REFETCH_OR_EVENT_TBD_IN_ISSUE_4",
+    "strategy": "REST_REFETCH_WITH_OPTIONAL_EVENT",
     "recommendedDelayMs": 1000
   },
   "matchVersion": 16,
@@ -547,7 +604,36 @@ Aligned with the candidate completion fields in [match-completion-integration.md
 }
 ```
 
-- For a draw: `outcome: "DRAW"`, `winnerUserId: null`, both participants have `outcome: "DRAW"`.
+#### Candidate `progression:updated` event (*PROPOSED — PENDING [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4) & Shravan Sign-off*)
+
+Sent per user (never broadcast to opponent) only after Prashik's progression module commits the match's progression effects:
+
+```json
+{
+  "matchId": "676a91002f4b3a001c8e5001",
+  "eventId": "676a92002f4b3a001c8e6001",
+  "status": "APPLIED",
+  "appliedAt": "2026-12-24T10:16:30.650Z",
+  "serverTime": "2026-12-24T10:16:30.655Z"
+}
+```
+
+> Clients treat `progression:updated` as a lightweight invalidation signal to refetch REST progression/profile/leaderboard queries via TanStack Query rather than trusting embedded XP math (exact optional summary fields remain open in #4).
+
+#### Outcome & REST `MatchHistoryOutcome` Mapping Matrix
+
+Maps Roshan's authoritative Socket.IO match outcomes to Prashik's REST v0.1 `MatchHistoryOutcome` enum (`feature/2-rest-api-contract-v0-1`).
+
+| Match `status` | Match `outcome` | `endReason` | Winner `participants[].outcome` | Other `participants[].outcome` | REST `MatchHistoryOutcome` (winner / other) |
+| -------------- | --------------- | ----------- | ------------------------------- | ------------------------------ | ------------------------------------------- |
+| `COMPLETED` | `WIN` | `ALL_QUESTIONS_COMPLETED` | `WIN` | `LOSS` | `'win'` / `'loss'` |
+| `COMPLETED` | `DRAW` | `ALL_QUESTIONS_COMPLETED` | `DRAW` | `DRAW` | `'draw'` / `'draw'` |
+| `FORFEITED` | `WIN` | `OPPONENT_DISCONNECT_TIMEOUT` \| `OPPONENT_LEFT` \| `OPPONENT_ACCOUNT_ACTION` | `WIN` | `FORFEITED` | `'forfeit_win'` / `'forfeit_loss'` |
+| `ABANDONED` | `ABANDONED` | `LEFT_BEFORE_START` | `null` | `null` | `'abandoned'` / `'abandoned'` |
+| `NO_RESULT` | `NO_RESULT` | `BOTH_DISCONNECTED_TIMEOUT` \| `SERVER_UNRECOVERABLE_DOWNTIME` | `NO_RESULT` | `NO_RESULT` | `'no_result'` / `'no_result'` **(add to #2 draft)** |
+
+> **Action for Prashik (#2):** REST v0.1 `MatchHistoryOutcome` currently lists `'win' | 'loss' | 'draw' | 'forfeit_win' | 'forfeit_loss' | 'abandoned'`. Please add `'no_result'` so double-disconnect / unrecoverable-downtime matches map cleanly in `MatchHistoryReader`.
+
 - Duplicate `match:completed` events for the same `matchId` must be handled idempotently by the client.
 - **No XP, badge, or rank values are calculated by the match engine or client.**
 
@@ -588,7 +674,7 @@ Aligned with the candidate completion fields in [match-completion-integration.md
 | Both players stay disconnected past grace window    | Server finalizes match as `NO_RESULT` (`winnerUserId: null`). XP rules owned by #4.                                                             | Proposed |
 | Player emits `match:leave` intentionally            | Server immediately finalizes match as `FORFEITED` (or `ABANDONED` if still pre-start) without waiting for the 30s grace window.                 | Proposed |
 | Player reconnects **after** match already completed | `match:sync` returns persisted `MatchSnapshot` with `phase` set to terminal state and `completedResult` populated.                              | Proposed |
-| Server restarts during active match                 | Follow-up hardening item: persist active match deadline state so recovery can reconcile orphaned matches safely.                                | Planned  |
+| Server restarts during active match                 | Match state (`phase`, `currentQuestionIndex`, `questionStartedAt`, `questionDeadlineAt`, `participants[].graceDeadlineAt`, recorded answers, `matchVersion`, `sequence`) is persisted in MongoDB. On boot (before pairing new matches), the recovery worker scans active matches: (a) if downtime exceeded a configured max-recovery threshold (proposed `120 s`), finalize as `NO_RESULT` (`SERVER_UNRECOVERABLE_DOWNTIME`); (b) if `questionDeadlineAt <= now`, resolve the expired question deterministically and continue; (c) if `graceDeadlineAt <= now`, finalize as `FORFEITED` / `NO_RESULT`; (d) otherwise reschedule timers from persisted UTC timestamps so reconnecting clients resume via `match:join` / `match:sync`. Completed matches with pending `outbox_events` resume automatically via the outbox relay (#4). | Proposed (#10 / #12) |
 
 ---
 
@@ -684,8 +770,11 @@ Planned two-client automated Socket.IO integration tests (executed during [#12](
 | Forfeit / abandon / no-result XP eligibility         | Defined solely by Prashik in #4                                     | Prashik (#4)                |
 | Rate-limit thresholds for queue & answer events      | Defined during #12 implementation                                   | Roshan                      |
 | HTTP server attach point & reverse proxy WebSocket   | Confirm in `apps/api` scaffold PR (#10)                             | Prashik (#10), Roshan       |
-| Match-history REST data source / read boundary       | Read from Roshan's persisted results via `MatchHistoryReader` (per #2 draft) | Roshan, Prashik (#2 / #4)   |
-| Auth error code naming & `sid` disconnect hook       | Align `TOKEN_EXPIRED` / `ACCOUNT_DISABLED` / `ACCOUNT_SUSPENDED` & hook API  | Prashik (#2), Roshan (#12)  |
+| Match-history REST data source / read boundary       | Read from Roshan's persisted results via `MatchHistoryReader` + add `'no_result'` to `MatchHistoryOutcome` | Roshan, Prashik (#2 / #4)   |
+| `AuthSessionValidator` & `sid` revocation callbacks  | Exact TS signature, `onSessionRevoked` / `onAllSessionsRevoked` registration, `ACCOUNT_SUSPENDED` active-match policy | Prashik (#2), Roshan (#12)  |
+| 15-min JWT expiry during active match                | Keep active socket alive until disconnect/reconnect vs optional in-place `auth:refresh` event | Prashik (#2), Shravan, Roshan |
+| MongoDB replica-set transactions for outbox (#4)     | Confirm local/staging/prod MongoDB supports multi-document transactions for atomic result + outbox write | Prashik (#10), Roshan (#4)  |
+| Restart recovery max-downtime threshold              | `120 s` proposed before finalizing orphaned active matches as `NO_RESULT`    | Roshan (#12), Shravan       |
 
 ---
 
