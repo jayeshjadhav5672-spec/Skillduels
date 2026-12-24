@@ -1,0 +1,27 @@
+{
+  "name": "skillduels",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SkillDuels - competitive learning and quiz battle platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.0.0",
+    "npm": ">=11.0.0"
+  },
+  "scripts": {
+    "dev:web": "npm run dev --workspace @skillduels/web",
+    "build": "npm run build --workspace @skillduels/web",
+    "lint": "npm run lint --workspace @skillduels/web",
+    "typecheck": "npm run typecheck --workspace @skillduels/web",
+    "test": "npm run test --workspace @skillduels/web",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
