@@ -13,16 +13,33 @@ export interface NavGroupDefinition {
   items: NavItemDefinition[]
 }
 
-export const NAV_GROUPS: NavGroupDefinition[] = [
+/** Shared public top-navigation items (also reused in the mobile drawer). */
+export const PUBLIC_NAV_ITEMS: NavItemDefinition[] = [
+  { to: '/', label: 'Overview', icon: 'overview', end: true },
+  { to: '/play', label: 'Play a duel', icon: 'duel' },
+  { to: '/leaderboard', label: 'Leaderboards', icon: 'leaderboard' },
+  { to: '/design', label: 'Design system', icon: 'design' },
+]
+
+export const PUBLIC_NAV_GROUPS: NavGroupDefinition[] = [
+  { id: 'explore', label: 'Explore', items: PUBLIC_NAV_ITEMS },
+]
+
+/** Signed-in player area navigation. */
+export const AUTHENTICATED_NAV_GROUPS: NavGroupDefinition[] = [
   {
-    id: 'compete',
-    label: 'Compete',
+    id: 'arena',
+    label: 'Arena',
     items: [
       { to: '/', label: 'Overview', icon: 'overview', end: true },
       { to: '/play', label: 'Play a duel', icon: 'duel' },
       { to: '/leaderboard', label: 'Leaderboards', icon: 'leaderboard' },
-      { to: '/profile', label: 'Profile', icon: 'profile' },
     ],
+  },
+  {
+    id: 'account',
+    label: 'Account',
+    items: [{ to: '/profile', label: 'Profile', icon: 'profile' }],
   },
   {
     id: 'system',
@@ -30,3 +47,24 @@ export const NAV_GROUPS: NavGroupDefinition[] = [
     items: [{ to: '/design', label: 'Design system', icon: 'design' }],
   },
 ]
+
+/** Administration-only navigation; only mounted after AdminGuard confirms access. */
+export const ADMIN_NAV_GROUPS: NavGroupDefinition[] = [
+  {
+    id: 'administration',
+    label: 'Administration',
+    items: [
+      { to: '/admin', label: 'Admin overview', icon: 'overview', end: true },
+      { to: '/admin/users', label: 'Users', icon: 'users' },
+      { to: '/admin/content', label: 'Content', icon: 'design' },
+    ],
+  },
+  {
+    id: 'site',
+    label: 'Site',
+    items: [{ to: '/', label: 'Back to arena', icon: 'arrowRight', end: true }],
+  },
+]
+
+/** Default navigation used by the shared sidebar when no group list is supplied. */
+export const NAV_GROUPS: NavGroupDefinition[] = AUTHENTICATED_NAV_GROUPS

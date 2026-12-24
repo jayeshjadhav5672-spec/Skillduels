@@ -1,16 +1,26 @@
-import { Badge } from '@/components/ui/Badge'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { BrandMark } from './BrandMark'
-import { ProfilePreview } from './ProfilePreview'
 import styles from './ShellHeader.module.css'
 
 export interface ShellHeaderProps {
   pageTitle: string
   onOpenNav: () => void
+  eyebrow?: string
+  statusBadge?: ReactNode
+  userArea?: ReactNode
+  menuLabel?: string
 }
 
-export function ShellHeader({ pageTitle, onOpenNav }: ShellHeaderProps) {
+export function ShellHeader({
+  pageTitle,
+  onOpenNav,
+  eyebrow = 'SkillDuels arena',
+  statusBadge,
+  userArea,
+  menuLabel = 'Open navigation',
+}: ShellHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.left}>
@@ -20,7 +30,7 @@ export function ShellHeader({ pageTitle, onOpenNav }: ShellHeaderProps) {
           className={styles.menuButton}
           onClick={onOpenNav}
           leftIcon={<Icon name="menu" size={20} />}
-          aria-label="Open navigation"
+          aria-label={menuLabel}
         />
         <span className={styles.mobileBrand}>
           <BrandMark />
@@ -28,18 +38,14 @@ export function ShellHeader({ pageTitle, onOpenNav }: ShellHeaderProps) {
         <div className={styles.context}>
           <span className={styles.contextAxis} aria-hidden="true" />
           <div>
-            <p className={styles.contextEyebrow}>SkillDuels arena</p>
+            <p className={styles.contextEyebrow}>{eyebrow}</p>
             <p className={styles.contextTitle}>{pageTitle}</p>
           </div>
         </div>
       </div>
       <div className={styles.right}>
-        <Badge tone="secondary" dot className={styles.statusBadge}>
-          Foundation preview
-        </Badge>
-        <div className={styles.userArea}>
-          <ProfilePreview compact />
-        </div>
+        {statusBadge ? <span className={styles.statusBadge}>{statusBadge}</span> : null}
+        <div className={styles.userArea}>{userArea}</div>
       </div>
     </header>
   )

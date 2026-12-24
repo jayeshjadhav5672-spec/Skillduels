@@ -1,0 +1,7 @@
+.root {
+  max-width: min(17rem, 55vw);
+}
+
+.root > button {
+  max-width: 100%;
+}
