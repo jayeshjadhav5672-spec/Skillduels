@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contribution guide
+    url: https://github.com/jayeshjadhav5672-spec/Skillduels/blob/main/CONTRIBUTING.md
+    about: Branch naming, commit conventions, pull request rules and coding standards.
+  - name: Architecture and contract documentation
+    url: https://github.com/jayeshjadhav5672-spec/Skillduels/tree/main/docs
+    about: Read architecture, ownership and contract documents before proposing changes.

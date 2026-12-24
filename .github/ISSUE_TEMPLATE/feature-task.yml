@@ -1,0 +1,76 @@
+name: Feature or task
+description: Plan a scoped development task with an owner, dependencies, acceptance criteria and testing requirements.
+title: '[Task]: '
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for features, chores and test tasks. After creating the issue, add the appropriate `type:*`, `area:*`, `priority:*` labels and milestone, and connect it to the delivery board.
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Owner
+      description: One accountable owner. Use a contract issue for joint ownership.
+      options:
+        - Shravan (@jayeshjadhav5672-spec)
+        - Prashik (@prashikahire7-byte)
+        - Roshan (@roshanthorat2208-hash)
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - Critical - blocks the current milestone
+        - High - required in the current or next milestone
+        - Medium - important, scheduled after high priority
+        - Low - optional or opportunistic
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What problem or requirement does this address? Link related issues, contracts or ADRs.
+      placeholder: Context, user value and why this task is needed.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and out of scope
+      description: List what is included and explicitly excluded, including affected modules/paths and ownership boundaries.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Issues, approved contracts, decisions or people this task depends on. Write "None" if unblocked.
+      placeholder: '- #2 REST API contract v0.1 approved'
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: Verifiable outcomes that must be true before this issue is Done.
+      placeholder: |
+        - [ ] Criterion 1
+        - [ ] Criterion 2
+    validations:
+      required: true
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing requirements
+      description: Automated and manual evidence required (unit, component, API, socket, integration, E2E, accessibility, responsive).
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks, notes or open decisions
+      description: Optional. Known risks, decisions needed, or coordination notes for Prashik/Roshan.
