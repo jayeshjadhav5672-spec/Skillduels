@@ -23,4 +23,11 @@ export default defineConfig([
       },
     },
   },
+  {
+    // Route configuration intentionally exports non-component route objects alongside lazy pages.
+    files: ['src/app/router/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])
