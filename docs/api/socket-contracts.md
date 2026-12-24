@@ -13,31 +13,31 @@
 
 ## Changelog
 
-| Version    | Date       | Author | Summary                                                                                              |
-| ---------- | ---------- | ------ | ---------------------------------------------------------------------------------------------------- |
-| v0.1-draft | 2026-12-24 | Roshan | Initial proposed Socket.IO gameplay contract covering RT-01 through RT-14 and Section 3 open topics. |
-| v0.1-draft | 2026-12-24 | Roshan | Cross-referenced Prashik's draft REST API v0.1 (`feature/2-rest-api-contract-v0-1`, `4b2e1bb`): `AuthSessionValidator`, JWT claims (`sub`/`sid`/`jti`/`typ`/`iss`/`aud`), zero-PII tokens, session-revocation disconnect hook, and `MatchHistoryReader`. |
-| v0.1-draft | 2026-12-24 | Roshan | Final pre-PR reconciliation: canonical auth error codes (`UNAUTHENTICATED`/`INVALID_TOKEN`/`TOKEN_EXPIRED`/`SESSION_REVOKED`/`ACCOUNT_SUSPENDED`/`ACCOUNT_DISABLED`), `session:revoked` handling, 15-min JWT active-match policy, 24-hex ObjectId examples, `NO_RESULT`/`FORFEITED`/`MatchHistoryOutcome` mapping, restart recovery, and transactional outbox alignment with #4. |
+| Version    | Date       | Author | Summary                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------- | ---------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v0.1-draft | 2026-12-24 | Roshan | Initial proposed Socket.IO gameplay contract covering RT-01 through RT-14 and Section 3 open topics.                                                                                                                                                                                                                                                                                                            |
+| v0.1-draft | 2026-12-24 | Roshan | Cross-referenced Prashik's draft REST API v0.1 (`feature/2-rest-api-contract-v0-1`, `4b2e1bb`): `AuthSessionValidator`, JWT claims (`sub`/`sid`/`jti`/`typ`/`iss`/`aud`), zero-PII tokens, session-revocation disconnect hook, and `MatchHistoryReader`.                                                                                                                                                        |
+| v0.1-draft | 2026-12-24 | Roshan | Final pre-PR reconciliation: canonical auth error codes (`UNAUTHENTICATED`/`INVALID_TOKEN`/`TOKEN_EXPIRED`/`SESSION_REVOKED`/`ACCOUNT_SUSPENDED`/`ACCOUNT_DISABLED`), `session:revoked` handling, 15-min JWT active-match policy, 24-hex ObjectId examples, `NO_RESULT`/`FORFEITED`/`MatchHistoryOutcome` mapping, restart recovery, and transactional outbox alignment with #4.                                |
 | v0.1-draft | 2026-12-24 | Roshan | P1 review fixes: exact REST progression paths (`EP-PROG-01`..`04`, `EP-USER-04`, `EP-LB-01`/`02`), `NO_RESULT`/`MatchHistoryOutcome` resolution options, canonical `completionReason` shared with #4, `requestId` vs idempotency-key separation, player-only competitive authorization (`FORBIDDEN`), session-revocation hook failure handling, and complete terminal result payloads for all 5 match outcomes. |
 
 ---
 
 ## 1. Connection, Transport, and Versioning
 
-| Topic                  | Proposed v0.1 Specification                                                                                                                   | Status             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Base URL               | Same HTTP server origin as `apps/api` (configured via `VITE_SOCKET_URL` in `apps/web` and `CORS_ORIGIN` in `apps/api`)                        | Proposed (#10)     |
-| Engine.IO path         | `/socket.io` (default Socket.IO path; confirm with reverse proxy / deployment config in #10)                                                  | Proposed (#10)     |
-| Namespace              | `/gameplay`                                                                                                                                   | Proposed           |
-| Contract version       | `'0.1'` sent by client in handshake `auth.contractVersion` (advisory) and echoed by server in `session:ready`                                 | Proposed           |
-| Versioning policy      | Additive, backward-compatible fields may ship in `0.x`. Breaking changes require a new versioned namespace (e.g. `/gameplay-v2`) and migration | Proposed           |
-| Transports             | `['websocket', 'polling']` (WebSocket preferred with HTTP long-polling fallback; sticky sessions required if scaled beyond one node)          | Proposed           |
-| Heartbeat / timeouts   | Socket.IO defaults as starting baseline (`pingInterval: 25000`, `pingTimeout: 20000`); tune with staging latency measurements                 | Proposed           |
-| Client ack timeout     | `5000 ms` recommended on client emits; timeouts trigger safe retry (with same idempotency key) or `match:sync`                                | Proposed           |
-| Serialization          | JSON payloads only; no binary payloads required in v0.1                                                                                       | Proposed           |
-| Timestamps & IDs       | All timestamps are ISO 8601 UTC strings (e.g. `2026-12-24T10:15:00.000Z`). Entity IDs (`userId`, `matchId`, `categoryId`, `questionId`, `queueEntryId`) are lowercase 24-hex MongoDB ObjectId strings (`^[a-f0-9]{24}$`), matching REST v0.1 (`_id`/`__v` never exposed). Client idempotency keys (`clientRequestId`, `idempotencyKey`) are UUIDv4 strings. | Proposed (#2 / #3) |
-| Event naming           | Lowercase `<domain>:<action>` (e.g. `queue:join`, `question:presented`, `match:completed`)                                                    | Proposed           |
-| Shared contract types  | Source of truth here; mirror into `packages/contracts` after #2, #3, and #4 are approved                                                      | Planned            |
+| Topic                 | Proposed v0.1 Specification                                                                                                                                                                                                                                                                                                                                 | Status             |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Base URL              | Same HTTP server origin as `apps/api` (configured via `VITE_SOCKET_URL` in `apps/web` and `CORS_ORIGIN` in `apps/api`)                                                                                                                                                                                                                                      | Proposed (#10)     |
+| Engine.IO path        | `/socket.io` (default Socket.IO path; confirm with reverse proxy / deployment config in #10)                                                                                                                                                                                                                                                                | Proposed (#10)     |
+| Namespace             | `/gameplay`                                                                                                                                                                                                                                                                                                                                                 | Proposed           |
+| Contract version      | `'0.1'` sent by client in handshake `auth.contractVersion` (advisory) and echoed by server in `session:ready`                                                                                                                                                                                                                                               | Proposed           |
+| Versioning policy     | Additive, backward-compatible fields may ship in `0.x`. Breaking changes require a new versioned namespace (e.g. `/gameplay-v2`) and migration                                                                                                                                                                                                              | Proposed           |
+| Transports            | `['websocket', 'polling']` (WebSocket preferred with HTTP long-polling fallback; sticky sessions required if scaled beyond one node)                                                                                                                                                                                                                        | Proposed           |
+| Heartbeat / timeouts  | Socket.IO defaults as starting baseline (`pingInterval: 25000`, `pingTimeout: 20000`); tune with staging latency measurements                                                                                                                                                                                                                               | Proposed           |
+| Client ack timeout    | `5000 ms` recommended on client emits; timeouts trigger safe retry (with same idempotency key) or `match:sync`                                                                                                                                                                                                                                              | Proposed           |
+| Serialization         | JSON payloads only; no binary payloads required in v0.1                                                                                                                                                                                                                                                                                                     | Proposed           |
+| Timestamps & IDs      | All timestamps are ISO 8601 UTC strings (e.g. `2026-12-24T10:15:00.000Z`). Entity IDs (`userId`, `matchId`, `categoryId`, `questionId`, `queueEntryId`) are lowercase 24-hex MongoDB ObjectId strings (`^[a-f0-9]{24}$`), matching REST v0.1 (`_id`/`__v` never exposed). Client idempotency keys (`clientRequestId`, `idempotencyKey`) are UUIDv4 strings. | Proposed (#2 / #3) |
+| Event naming          | Lowercase `<domain>:<action>` (e.g. `queue:join`, `question:presented`, `match:completed`)                                                                                                                                                                                                                                                                  | Proposed           |
+| Shared contract types | Source of truth here; mirror into `packages/contracts` after #2, #3, and #4 are approved                                                                                                                                                                                                                                                                    | Planned            |
 
 ### Proposed backend module boundaries (confirm in #10)
 
@@ -94,7 +94,7 @@ const socket = io(`${SOCKET_URL}/gameplay`, {
    - `AuthSessionValidator` validates the signature, `iss`/`aud`/`exp` (max 5s clock tolerance), `typ === 'access'`, active non-revoked `auth_sessions` record for `sid`, and `users.status === 'active'`.
    - Because the access JWT carries **zero PII**, `displayName` and `avatarUrl` are loaded via Prashik's user/profile read boundary after verification rather than read from JWT claims.
 3. Missing or malformed `handshake.auth.token` returns `UNAUTHENTICATED`; all other failures map 1:1 to `AuthSessionValidator` codes (`INVALID_TOKEN`, `TOKEN_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_DISABLED`) and reject in connection middleware via `next(err)` before any event listeners attach.
-4. **Player-only competitive gameplay authorization:** Competitive gameplay operations (`queue:join`, `queue:cancel`, `match:join`, `answer:submit`, `match:leave`) require **`role === 'player'`** and `accountStatus === 'active'`. Authenticated `admin` accounts attempting competitive matchmaking or match actions are rejected with `FORBIDDEN` (`"Competitive gameplay is restricted to player accounts."`) so admin accounts never pollute competitive leaderboards *(open review check for Shravan & Prashik: confirm whether non-ranked admin test access is needed in staging)*.
+4. **Player-only competitive gameplay authorization:** Competitive gameplay operations (`queue:join`, `queue:cancel`, `match:join`, `answer:submit`, `match:leave`) require **`role === 'player'`** and `accountStatus === 'active'`. Authenticated `admin` accounts attempting competitive matchmaking or match actions are rejected with `FORBIDDEN` (`"Competitive gameplay is restricted to player accounts."`) so admin accounts never pollute competitive leaderboards _(open review check for Shravan & Prashik: confirm whether non-ranked admin test access is needed in staging)_.
 5. On success, the gateway stores the verified identity on `socket.data.user` (`{ userId, sessionId, role, accountStatus, displayName, avatarUrl }`) and joins internal server-only index rooms `user:<userId>` and `session:<sessionId>` (never exposed as client operations). All subsequent event handlers derive actor identity strictly from `socket.data.user.userId` and **never** from client-supplied `userId` fields.
 
 ### 2.3 Session revocation handling (`onSessionRevoked` / `onAllSessionsRevoked`)
@@ -105,6 +105,7 @@ To avoid circular imports between `auth/` and `realtime/`, the gateway registers
 - `onAllSessionsRevoked(userId: string)` — triggered on REST `logout-all`, `ACCOUNT_SUSPENDED`, or `ACCOUNT_DISABLED`.
 
 When invoked, the gateway:
+
 1. Emits `session:revoked` to every matching socket in `session:<sessionId>` or `user:<userId>`:
 
    ```json
@@ -117,12 +118,14 @@ When invoked, the gateway:
    ```
 
    (`reason`: `'LOGOUT' | 'LOGOUT_ALL' | 'TOKEN_REUSE' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_DISABLED'`).
+
 2. Removes affected sockets from the matchmaking queue immediately.
 3. For an active match: marks the player `DISCONNECTED` with standard `30 s` grace if `LOGOUT`/`LOGOUT_ALL` (in case they re-authenticate on another device; open policy question — confirm in #2/#3), or marks match `FORFEITED` immediately if `ACCOUNT_SUSPENDED` / `ACCOUNT_DISABLED` (proposed).
 4. Calls `socket.disconnect(true)` and cleans up all room memberships and listeners.
 
 **Hook failure behavior (defense in depth):**
-- **Source of truth commits first:** `auth/` persists session revocation (`auth_sessions.revokedAt`) or account status change (`users.status`) *before* invoking the callback.
+
+- **Source of truth commits first:** `auth/` persists session revocation (`auth_sessions.revokedAt`) or account status change (`users.status`) _before_ invoking the callback.
 - **Fire-and-isolate:** The callback executes inside a `try/catch` boundary (never throws back into REST handlers, never causes `POST /api/v1/auth/logout` or admin suspension to fail or roll back).
 - **Observability:** Any hook exception logs structured metadata (`{ event: 'session_revocation_hook_failed', sessionId?, userId?, reason, requestId, errorCode }`) with **zero** tokens/secrets and increments `socket_revocation_hook_failures_total`.
 - **Fallback enforcement:**
@@ -192,42 +195,42 @@ Asynchronous or out-of-band errors (not tied to a direct emit ack) are sent via 
 
 #### Correlation vs Idempotency Identifiers (strictly separated)
 
-| Identifier        | Format                                              | Owner  | Purpose                                                                                             |
-| ----------------- | --------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
-| `requestId`       | `^[A-Za-z0-9_-]{8,64}$` (or server-generated UUIDv4) | Client/Server | **Tracing & correlation only** (aligned with REST `X-Request-Id` / `error.requestId`). **Never** used for idempotency. |
-| `idempotencyKey`  | UUIDv4 (`^[0-9a-f]{8}-...-4...-[89ab]...$`)         | Client | Safe-retry key for `queue:join`, `queue:cancel`, and `match:leave` mutations.                       |
-| `clientRequestId` | UUIDv4 (`^[0-9a-f]{8}-...-4...-[89ab]...$`)         | Client | Safe-retry key for `answer:submit` (deduped server-side with `(matchId, questionId, userId)`).       |
-| `eventId`         | 24-hex ObjectId or UUIDv4                           | Server | Immutable transactional outbox event identifier for #4 progression delivery (at-least-once).         |
-| `xpIdempotencyKey`| Deterministic string (e.g. `match:<matchId>:result`) | Prashik (#4) | Unique per-user ledger key in `xp_transactions` guaranteeing **exactly-once** XP per reward source. |
+| Identifier         | Format                                               | Owner         | Purpose                                                                                                                |
+| ------------------ | ---------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `requestId`        | `^[A-Za-z0-9_-]{8,64}$` (or server-generated UUIDv4) | Client/Server | **Tracing & correlation only** (aligned with REST `X-Request-Id` / `error.requestId`). **Never** used for idempotency. |
+| `idempotencyKey`   | UUIDv4 (`^[0-9a-f]{8}-...-4...-[89ab]...$`)          | Client        | Safe-retry key for `queue:join`, `queue:cancel`, and `match:leave` mutations.                                          |
+| `clientRequestId`  | UUIDv4 (`^[0-9a-f]{8}-...-4...-[89ab]...$`)          | Client        | Safe-retry key for `answer:submit` (deduped server-side with `(matchId, questionId, userId)`).                         |
+| `eventId`          | 24-hex ObjectId or UUIDv4                            | Server        | Immutable transactional outbox event identifier for #4 progression delivery (at-least-once).                           |
+| `xpIdempotencyKey` | Deterministic string (e.g. `match:<matchId>:result`) | Prashik (#4)  | Unique per-user ledger key in `xp_transactions` guaranteeing **exactly-once** XP per reward source.                    |
 
 ### 3.2 Error codes
 
 Auth error codes match Prashik's REST API v0.1 draft (`feature/2-rest-api-contract-v0-1` Section 7 & 11.1) exactly so the frontend uses one shared error map across REST and Socket.IO.
 
-| Code                        | Scope         | Retryable | Meaning                                                                   |
-| --------------------------- | ------------- | --------- | ------------------------------------------------------------------------- |
-| `UNAUTHENTICATED`           | Handshake     | No        | Missing or malformed `socket.handshake.auth.token` (aligned with #2)      |
-| `INVALID_TOKEN`             | Handshake     | No        | Invalid JWT signature, `iss`, `aud`, or `typ` (aligned with #2)           |
-| `TOKEN_EXPIRED`             | Handshake/Ack | Once*     | Access JWT expired; refresh via REST `POST /api/v1/auth/refresh` and reconnect |
-| `SESSION_REVOKED`           | Handshake/Evt | No        | Session revoked (`logout`, `logout-all`, or token reuse; aligned with #2) |
+| Code                        | Scope         | Retryable | Meaning                                                                                |
+| --------------------------- | ------------- | --------- | -------------------------------------------------------------------------------------- |
+| `UNAUTHENTICATED`           | Handshake     | No        | Missing or malformed `socket.handshake.auth.token` (aligned with #2)                   |
+| `INVALID_TOKEN`             | Handshake     | No        | Invalid JWT signature, `iss`, `aud`, or `typ` (aligned with #2)                        |
+| `TOKEN_EXPIRED`             | Handshake/Ack | Once*     | Access JWT expired; refresh via REST `POST /api/v1/auth/refresh` and reconnect         |
+| `SESSION_REVOKED`           | Handshake/Evt | No        | Session revoked (`logout`, `logout-all`, or token reuse; aligned with #2)              |
 | `FORBIDDEN`                 | Ack / Event   | No        | Non-player role (`admin`) attempted player-only competitive gameplay (aligned with #2) |
-| `ACCOUNT_SUSPENDED`         | Handshake/Evt | No        | Account temporarily suspended (aligned with #2)                           |
-| `ACCOUNT_DISABLED`          | Handshake/Evt | No        | Account permanently disabled (aligned with #2)                            |
-| `CONTRACT_VERSION_MISMATCH` | Handshake     | No        | Client requested an unsupported Socket.IO contract version                |
-| `VALIDATION_ERROR`          | Ack           | No        | Payload failed schema validation (`details` lists invalid fields)         |
-| `RATE_LIMITED`              | Ack / Event   | Yes       | Too many requests/events in window                                        |
-| `CATEGORY_NOT_FOUND`        | Ack           | No        | Requested category does not exist or is inactive (aligned with #2)        |
-| `ALREADY_IN_QUEUE`          | Ack           | No        | Player is already queued for a different category                         |
-| `ALREADY_IN_MATCH`          | Ack           | No        | Player cannot queue while assigned to an active match                     |
-| `NOT_IN_QUEUE`              | Ack           | No        | Optional status error if strict cancel is chosen (default is idempotent)  |
-| `MATCH_NOT_FOUND`           | Ack           | No        | Match ID does not exist or expired from lookup window                     |
-| `MATCH_ACCESS_DENIED`       | Ack           | No        | Authenticated user is not a participant in the specified match            |
-| `MATCH_NOT_ACTIVE`          | Ack           | No        | Action requires an active match (e.g. answering after completion)         |
-| `QUESTION_NOT_ACTIVE`       | Ack           | No        | Submitted `questionId` / `questionIndex` is not the active question       |
-| `ANSWER_LATE`               | Ack           | No        | Server received answer after `deadlineAt` (+ server buffer, if enabled)   |
-| `ALREADY_ANSWERED`          | Ack           | No        | Player already submitted a *different* option for this question           |
-| `INVALID_OPTION`            | Ack           | No        | `selectedOptionId` does not belong to the active question                 |
-| `INTERNAL_ERROR`            | Ack / Event   | Yes       | Unexpected server failure; stack traces and internals are never exposed   |
+| `ACCOUNT_SUSPENDED`         | Handshake/Evt | No        | Account temporarily suspended (aligned with #2)                                        |
+| `ACCOUNT_DISABLED`          | Handshake/Evt | No        | Account permanently disabled (aligned with #2)                                         |
+| `CONTRACT_VERSION_MISMATCH` | Handshake     | No        | Client requested an unsupported Socket.IO contract version                             |
+| `VALIDATION_ERROR`          | Ack           | No        | Payload failed schema validation (`details` lists invalid fields)                      |
+| `RATE_LIMITED`              | Ack / Event   | Yes       | Too many requests/events in window                                                     |
+| `CATEGORY_NOT_FOUND`        | Ack           | No        | Requested category does not exist or is inactive (aligned with #2)                     |
+| `ALREADY_IN_QUEUE`          | Ack           | No        | Player is already queued for a different category                                      |
+| `ALREADY_IN_MATCH`          | Ack           | No        | Player cannot queue while assigned to an active match                                  |
+| `NOT_IN_QUEUE`              | Ack           | No        | Optional status error if strict cancel is chosen (default is idempotent)               |
+| `MATCH_NOT_FOUND`           | Ack           | No        | Match ID does not exist or expired from lookup window                                  |
+| `MATCH_ACCESS_DENIED`       | Ack           | No        | Authenticated user is not a participant in the specified match                         |
+| `MATCH_NOT_ACTIVE`          | Ack           | No        | Action requires an active match (e.g. answering after completion)                      |
+| `QUESTION_NOT_ACTIVE`       | Ack           | No        | Submitted `questionId` / `questionIndex` is not the active question                    |
+| `ANSWER_LATE`               | Ack           | No        | Server received answer after `deadlineAt` (+ server buffer, if enabled)                |
+| `ALREADY_ANSWERED`          | Ack           | No        | Player already submitted a _different_ option for this question                        |
+| `INVALID_OPTION`            | Ack           | No        | `selectedOptionId` does not belong to the active question                              |
+| `INTERNAL_ERROR`            | Ack / Event   | Yes       | Unexpected server failure; stack traces and internals are never exposed                |
 
 ---
 
@@ -237,35 +240,35 @@ Clients **never** emit raw Socket.IO room join/leave events. All room membership
 
 ### 4.1 Client -> Server events
 
-| Event           | Purpose                                     | Idempotent? | Ack Data (on `ok: true`)                                                          | Primary Errors                                                                      |
-| --------------- | ------------------------------------------- | ----------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `queue:join`    | Join matchmaking queue for a category       | Yes         | `{ queueEntryId, categoryId, status: 'QUEUED', joinedAt, estimatedWaitMs? }`      | `VALIDATION_ERROR`, `FORBIDDEN`, `CATEGORY_NOT_FOUND`, `ALREADY_IN_QUEUE`, `ALREADY_IN_MATCH` |
-| `queue:cancel`  | Cancel active matchmaking queue entry       | Yes         | `{ status: 'CANCELLED' \| 'NOT_QUEUED', cancelledAt }`                            | `VALIDATION_ERROR`, `FORBIDDEN`, `ALREADY_IN_MATCH`, `RATE_LIMITED`                           |
-| `queue:status`  | Fetch current queue / active-match status   | Yes         | `{ status: 'IDLE' \| 'QUEUED' \| 'MATCHED', categoryId?, matchId?, queuedAt? }`   | `FORBIDDEN`, `RATE_LIMITED`, `INTERNAL_ERROR`                                                 |
-| `match:join`    | Subscribe socket to assigned match + snapshot | Yes       | `{ snapshot: MatchSnapshot }`                                                     | `VALIDATION_ERROR`, `FORBIDDEN`, `MATCH_NOT_FOUND`, `MATCH_ACCESS_DENIED`, `RATE_LIMITED`     |
-| `match:sync`    | Request full authoritative snapshot resync  | Yes         | `{ snapshot: MatchSnapshot }`                                                     | `VALIDATION_ERROR`, `FORBIDDEN`, `MATCH_NOT_FOUND`, `MATCH_ACCESS_DENIED`, `RATE_LIMITED`     |
-| `answer:submit` | Submit answer to active question            | Yes (keyed) | `{ matchId, questionId, accepted: true, duplicate, submittedAt, status }`         | `VALIDATION_ERROR`, `FORBIDDEN`, `MATCH_NOT_FOUND`, `MATCH_ACCESS_DENIED`, `MATCH_NOT_ACTIVE`, `QUESTION_NOT_ACTIVE`, `ANSWER_LATE`, `ALREADY_ANSWERED`, `INVALID_OPTION` |
-| `match:leave`   | Intentionally abandon/forfeit active match  | Yes         | `{ matchId, status: 'FORFEITED' \| 'ABANDONED' \| 'ALREADY_COMPLETED', leftAt }`  | `VALIDATION_ERROR`, `FORBIDDEN`, `MATCH_NOT_FOUND`, `MATCH_ACCESS_DENIED`                     |
+| Event           | Purpose                                       | Idempotent? | Ack Data (on `ok: true`)                                                         | Primary Errors                                                                                                                                                            |
+| --------------- | --------------------------------------------- | ----------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `queue:join`    | Join matchmaking queue for a category         | Yes         | `{ queueEntryId, categoryId, status: 'QUEUED', joinedAt, estimatedWaitMs? }`     | `VALIDATION_ERROR`, `FORBIDDEN`, `CATEGORY_NOT_FOUND`, `ALREADY_IN_QUEUE`, `ALREADY_IN_MATCH`                                                                             |
+| `queue:cancel`  | Cancel active matchmaking queue entry         | Yes         | `{ status: 'CANCELLED' \| 'NOT_QUEUED', cancelledAt }`                           | `VALIDATION_ERROR`, `FORBIDDEN`, `ALREADY_IN_MATCH`, `RATE_LIMITED`                                                                                                       |
+| `queue:status`  | Fetch current queue / active-match status     | Yes         | `{ status: 'IDLE' \| 'QUEUED' \| 'MATCHED', categoryId?, matchId?, queuedAt? }`  | `FORBIDDEN`, `RATE_LIMITED`, `INTERNAL_ERROR`                                                                                                                             |
+| `match:join`    | Subscribe socket to assigned match + snapshot | Yes         | `{ snapshot: MatchSnapshot }`                                                    | `VALIDATION_ERROR`, `FORBIDDEN`, `MATCH_NOT_FOUND`, `MATCH_ACCESS_DENIED`, `RATE_LIMITED`                                                                                 |
+| `match:sync`    | Request full authoritative snapshot resync    | Yes         | `{ snapshot: MatchSnapshot }`                                                    | `VALIDATION_ERROR`, `FORBIDDEN`, `MATCH_NOT_FOUND`, `MATCH_ACCESS_DENIED`, `RATE_LIMITED`                                                                                 |
+| `answer:submit` | Submit answer to active question              | Yes (keyed) | `{ matchId, questionId, accepted: true, duplicate, submittedAt, status }`        | `VALIDATION_ERROR`, `FORBIDDEN`, `MATCH_NOT_FOUND`, `MATCH_ACCESS_DENIED`, `MATCH_NOT_ACTIVE`, `QUESTION_NOT_ACTIVE`, `ANSWER_LATE`, `ALREADY_ANSWERED`, `INVALID_OPTION` |
+| `match:leave`   | Intentionally abandon/forfeit active match    | Yes         | `{ matchId, status: 'FORFEITED' \| 'ABANDONED' \| 'ALREADY_COMPLETED', leftAt }` | `VALIDATION_ERROR`, `FORBIDDEN`, `MATCH_NOT_FOUND`, `MATCH_ACCESS_DENIED`                                                                                                 |
 
 ### 4.2 Server -> Client events
 
-| Event                | Trigger                                            | Audience             | Contains `matchVersion` / `sequence`? |
-| -------------------- | -------------------------------------------------- | -------------------- | ------------------------------------- |
-| `session:ready`       | Successful authenticated handshake                 | Connecting socket    | No (session-scoped)                   |
-| `session:replaced`    | Newer tab/socket superseded older connection       | Older socket         | No (session-scoped)                   |
-| `session:revoked`     | `onSessionRevoked` / `onAllSessionsRevoked` fired  | Revoked socket(s)    | No (session-scoped)                   |
-| `queue:updated`       | Queue joined, cancelled, matched, or timed out     | Queued user          | No (queue-scoped)                     |
-| `match:found`        | Two eligible players paired into a new match       | Both participants    | Yes (`matchVersion: 1`, `sequence: 1`) |
-| `match:started`      | Pre-match countdown finished; match goes live      | Both participants    | Yes                                   |
-| `match:snapshot`     | Authoritative full snapshot pushed on start/resume | Target participant   | Yes                                   |
-| `question:presented` | New question begins (**no correct answer**)        | Both participants    | Yes                                   |
-| `opponent:answered`  | Opponent submitted an answer (**no chosen option**) | Other participant   | Yes                                   |
-| `question:resolved`  | Both players answered OR server deadline expired   | Both participants    | Yes                                   |
-| `score:updated`      | Official score changed after question resolution   | Both participants    | Yes                                   |
-| `presence:updated`   | Player connected, disconnected, or reconnected     | Both participants    | Yes                                   |
-| `match:completed`    | Official match result finalized and persisted      | Both participants    | Yes                                   |
-| `progression:updated`| *RESERVED - Pending [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)* | Target participant | TBD in #4                        |
-| `server:error`       | Out-of-band / non-ack error                        | Target socket        | Optional (`matchId` if applicable)    |
+| Event                 | Trigger                                                                                 | Audience           | Contains `matchVersion` / `sequence`?  |
+| --------------------- | --------------------------------------------------------------------------------------- | ------------------ | -------------------------------------- |
+| `session:ready`       | Successful authenticated handshake                                                      | Connecting socket  | No (session-scoped)                    |
+| `session:replaced`    | Newer tab/socket superseded older connection                                            | Older socket       | No (session-scoped)                    |
+| `session:revoked`     | `onSessionRevoked` / `onAllSessionsRevoked` fired                                       | Revoked socket(s)  | No (session-scoped)                    |
+| `queue:updated`       | Queue joined, cancelled, matched, or timed out                                          | Queued user        | No (queue-scoped)                      |
+| `match:found`         | Two eligible players paired into a new match                                            | Both participants  | Yes (`matchVersion: 1`, `sequence: 1`) |
+| `match:started`       | Pre-match countdown finished; match goes live                                           | Both participants  | Yes                                    |
+| `match:snapshot`      | Authoritative full snapshot pushed on start/resume                                      | Target participant | Yes                                    |
+| `question:presented`  | New question begins (**no correct answer**)                                             | Both participants  | Yes                                    |
+| `opponent:answered`   | Opponent submitted an answer (**no chosen option**)                                     | Other participant  | Yes                                    |
+| `question:resolved`   | Both players answered OR server deadline expired                                        | Both participants  | Yes                                    |
+| `score:updated`       | Official score changed after question resolution                                        | Both participants  | Yes                                    |
+| `presence:updated`    | Player connected, disconnected, or reconnected                                          | Both participants  | Yes                                    |
+| `match:completed`     | Official match result finalized and persisted                                           | Both participants  | Yes                                    |
+| `progression:updated` | _RESERVED - Pending [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)_ | Target participant | TBD in #4                              |
+| `server:error`        | Out-of-band / non-ack error                                                             | Target socket      | Optional (`matchId` if applicable)     |
 
 ---
 
@@ -580,7 +583,7 @@ Handles both early completion (`ALL_ANSWERED`) and timer expiry (`TIMEOUT`). Cli
 
 **Recommended persistence & handoff sequence (pending joint sign-off in [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)):**
 
-1. Match engine atomically persists the finalized official `match` result **and** an immutable transactional `outbox_events` record (`eventId`, `matchId`, `completionReason`, canonical `MatchCompleted` payload) inside one MongoDB transaction *(requires replica-set support — confirm with Prashik in [#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10))*.
+1. Match engine atomically persists the finalized official `match` result **and** an immutable transactional `outbox_events` record (`eventId`, `matchId`, `completionReason`, canonical `MatchCompleted` payload) inside one MongoDB transaction _(requires replica-set support — confirm with Prashik in [#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10))_.
 2. Immediately after commit, Roshan's gateway emits `match:completed` with `progressionStatus: "PENDING"` and **no** XP/badge/rank values.
 3. The outbox relay dispatches **at least once** to Prashik's in-process progression service, which applies XP/badges/leaderboards **exactly once** using `eventId` / `matchId` and per-user stable reward idempotency keys (`xp_transactions` unique `(userId, idempotencyKey)` — with retry, lease recovery, and dead-letter handling).
 4. Clients refresh progression via Prashik's **exact REST v0.1 endpoints** (`feature/2-rest-api-contract-v0-1`):
@@ -590,7 +593,7 @@ Handles both early completion (`ALL_ANSWERED`) and timer expiry (`TIMEOUT`). Cli
    - `GET /api/v1/progression/history` (`EP-PROG-04`)
    - `GET /api/v1/users/me/matches` (`EP-USER-04`)
    - `GET /api/v1/leaderboards/global` (`EP-LB-01`) & `GET /api/v1/leaderboards/weekly` (`EP-LB-02`)
-   or — if approved in #4 — react to `progression:updated` as a lightweight invalidation signal.
+     or — if approved in #4 — react to `progression:updated` as a lightweight invalidation signal.
 
 > **Canonical completion field (`completionReason`):** Both Socket.IO `match:completed` (#3) and the #4 `MatchCompleted` outbox event use **`completionReason`** (replacing the earlier draft alias `endReason`):
 > `'ALL_QUESTIONS_COMPLETED' | 'OPPONENT_DISCONNECT_TIMEOUT' | 'OPPONENT_LEFT' | 'OPPONENT_ACCOUNT_ACTION' | 'LEFT_BEFORE_START' | 'BOTH_DISCONNECTED_TIMEOUT' | 'SERVER_UNRECOVERABLE_DOWNTIME'`
@@ -813,7 +816,7 @@ Covers `BOTH_DISCONNECTED_TIMEOUT` and `SERVER_UNRECOVERABLE_DOWNTIME`:
 }
 ```
 
-#### Candidate `progression:updated` event (*PROPOSED — PENDING [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4) & Shravan Sign-off*)
+#### Candidate `progression:updated` event (_PROPOSED — PENDING [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4) & Shravan Sign-off_)
 
 Owned by Roshan's Socket.IO gateway (delivery) and triggered only after Prashik's progression module commits the match's progression effects (never broadcast to the opponent):
 
@@ -833,15 +836,16 @@ Owned by Roshan's Socket.IO gateway (delivery) and triggered only after Prashik'
 
 Maps Roshan's authoritative Socket.IO match outcomes to Prashik's REST v0.1 `MatchHistoryOutcome` enum (`feature/2-rest-api-contract-v0-1`).
 
-| Match `status` | Match `outcome` | `completionReason` | Winner `participants[].outcome` | Other `participants[].outcome` | REST `MatchHistoryOutcome` (winner / other) |
-| -------------- | --------------- | ------------------ | ------------------------------- | ------------------------------ | ------------------------------------------- |
-| `COMPLETED` | `WIN` | `ALL_QUESTIONS_COMPLETED` | `WIN` | `LOSS` | `'win'` / `'loss'` |
-| `COMPLETED` | `DRAW` | `ALL_QUESTIONS_COMPLETED` | `DRAW` | `DRAW` | `'draw'` / `'draw'` |
-| `FORFEITED` | `WIN` | `OPPONENT_DISCONNECT_TIMEOUT` \| `OPPONENT_LEFT` \| `OPPONENT_ACCOUNT_ACTION` | `WIN` | `FORFEITED` | `'forfeit_win'` / `'forfeit_loss'` |
-| `ABANDONED` | `ABANDONED` | `LEFT_BEFORE_START` | `ABANDONED` | `ABANDONED` | `'abandoned'` / `'abandoned'` |
-| `NO_RESULT` | `NO_RESULT` | `BOTH_DISCONNECTED_TIMEOUT` \| `SERVER_UNRECOVERABLE_DOWNTIME` | `NO_RESULT` | `NO_RESULT` | `'no_result'` / `'no_result'` *(proposed addition to #2)* |
+| Match `status` | Match `outcome` | `completionReason`                                                            | Winner `participants[].outcome` | Other `participants[].outcome` | REST `MatchHistoryOutcome` (winner / other)               |
+| -------------- | --------------- | ----------------------------------------------------------------------------- | ------------------------------- | ------------------------------ | --------------------------------------------------------- |
+| `COMPLETED`    | `WIN`           | `ALL_QUESTIONS_COMPLETED`                                                     | `WIN`                           | `LOSS`                         | `'win'` / `'loss'`                                        |
+| `COMPLETED`    | `DRAW`          | `ALL_QUESTIONS_COMPLETED`                                                     | `DRAW`                          | `DRAW`                         | `'draw'` / `'draw'`                                       |
+| `FORFEITED`    | `WIN`           | `OPPONENT_DISCONNECT_TIMEOUT` \| `OPPONENT_LEFT` \| `OPPONENT_ACCOUNT_ACTION` | `WIN`                           | `FORFEITED`                    | `'forfeit_win'` / `'forfeit_loss'`                        |
+| `ABANDONED`    | `ABANDONED`     | `LEFT_BEFORE_START`                                                           | `ABANDONED`                     | `ABANDONED`                    | `'abandoned'` / `'abandoned'`                             |
+| `NO_RESULT`    | `NO_RESULT`     | `BOTH_DISCONNECTED_TIMEOUT` \| `SERVER_UNRECOVERABLE_DOWNTIME`                | `NO_RESULT`                     | `NO_RESULT`                    | `'no_result'` / `'no_result'` _(proposed addition to #2)_ |
 
 > **Resolution options for `NO_RESULT` / `MatchHistoryOutcome` (#2):**
+>
 > - **Option A (Recommended):** Add `'no_result'` to `MatchHistoryOutcome` in Prashik's #2 draft so double-disconnect and unrecoverable-downtime matches appear honestly in history with `winnerUserId: null` and zero fake win/loss/abandoned credit.
 > - **Option B (Fallback if #2 keeps current 6 values):** `MatchHistoryReader` omits `NO_RESULT` matches from player-facing match history (requires Shravan product confirmation).
 > - **Never** map `NO_RESULT` silently to `'abandoned'` or `'draw'`.
@@ -880,57 +884,57 @@ Maps Roshan's authoritative Socket.IO match outcomes to Prashik's REST v0.1 `Mat
 
 ### 6.3 Disconnect grace window and match recovery
 
-| Scenario                                            | Proposed behavior                                                                                                                               | Status   |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Player disconnects mid-match                        | Server emits `presence:updated` (`DISCONNECTED`, `graceDeadlineAt = now + 30000 ms`). Match timer continues running normally.                   | Proposed |
-| Player reconnects within grace window (`30 s`)      | Re-auth handshake -> `session:ready` returns `activeMatchId` -> client emits `match:join` -> receives full `MatchSnapshot`; emits `RECONNECTED` | Proposed |
-| One player stays disconnected past grace window     | Server finalizes match as `FORFEITED`; connected player receives `WIN` (`completionReason: 'OPPONENT_DISCONNECT_TIMEOUT'`). XP rules owned by #4. | Proposed |
-| Both players stay disconnected past grace window    | Server finalizes match as `NO_RESULT` (`winnerUserId: null`). XP rules owned by #4.                                                             | Proposed |
-| Player emits `match:leave` intentionally            | Server immediately finalizes match as `FORFEITED` (or `ABANDONED` if still pre-start) without waiting for the 30s grace window.                 | Proposed |
-| Player reconnects **after** match already completed | `match:sync` returns persisted `MatchSnapshot` with `phase` set to terminal state and `completedResult` populated.                              | Proposed |
+| Scenario                                            | Proposed behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Status               |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Player disconnects mid-match                        | Server emits `presence:updated` (`DISCONNECTED`, `graceDeadlineAt = now + 30000 ms`). Match timer continues running normally.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Proposed             |
+| Player reconnects within grace window (`30 s`)      | Re-auth handshake -> `session:ready` returns `activeMatchId` -> client emits `match:join` -> receives full `MatchSnapshot`; emits `RECONNECTED`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Proposed             |
+| One player stays disconnected past grace window     | Server finalizes match as `FORFEITED`; connected player receives `WIN` (`completionReason: 'OPPONENT_DISCONNECT_TIMEOUT'`). XP rules owned by #4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Proposed             |
+| Both players stay disconnected past grace window    | Server finalizes match as `NO_RESULT` (`winnerUserId: null`). XP rules owned by #4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Proposed             |
+| Player emits `match:leave` intentionally            | Server immediately finalizes match as `FORFEITED` (or `ABANDONED` if still pre-start) without waiting for the 30s grace window.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Proposed             |
+| Player reconnects **after** match already completed | `match:sync` returns persisted `MatchSnapshot` with `phase` set to terminal state and `completedResult` populated.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Proposed             |
 | Server restarts during active match                 | Match state (`phase`, `currentQuestionIndex`, `questionStartedAt`, `questionDeadlineAt`, `participants[].graceDeadlineAt`, recorded answers, `matchVersion`, `sequence`) is persisted in MongoDB. On boot (before pairing new matches), the recovery worker scans active matches: (a) if downtime exceeded a configured max-recovery threshold (proposed `120 s`), finalize as `NO_RESULT` (`SERVER_UNRECOVERABLE_DOWNTIME`); (b) if `questionDeadlineAt <= now`, resolve the expired question deterministically and continue; (c) if `graceDeadlineAt <= now`, finalize as `FORFEITED` / `NO_RESULT`; (d) otherwise reschedule timers from persisted UTC timestamps so reconnecting clients resume via `match:join` / `match:sync`. Completed matches with pending `outbox_events` resume automatically via the outbox relay (#4). | Proposed (#10 / #12) |
 
 ---
 
 ## 7. Required Frontend Capability Mapping (RT-01 to RT-14)
 
-| ID    | Capability                          | Mapped v0.1 Contract Element                                                                                               |
-| ----- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| RT-01 | Connect and authenticate            | `/gameplay` handshake `auth: { token, contractVersion }`, `connect_error`, `session:ready`, `socket.disconnect()`          |
-| RT-02 | Join and cancel matchmaking         | `queue:join`, `queue:cancel`, `queue:status`, `queue:updated`                                                              |
-| RT-03 | Match formed / match started        | `match:found`, `match:started`, `match:join`                                                                               |
-| RT-04 | Authoritative snapshot / resync     | `MatchSnapshot` via `match:join` ack, `match:sync` ack, `match:snapshot` event                                             |
-| RT-05 | Question presented                  | `question:presented` (no correct answer) + `currentQuestion` in `MatchSnapshot`                                            |
-| RT-06 | Answer submission & acknowledgement | `answer:submit` with `clientRequestId`, `SocketAck`, `ALREADY_ANSWERED` / `ANSWER_LATE` / `INVALID_OPTION` codes           |
-| RT-07 | Question resolution / expiry        | `question:resolved` (`reason: 'ALL_ANSWERED' \| 'TIMEOUT'`) + `currentQuestion.resolution`                                 |
-| RT-08 | Score updates                       | `score:updated`, `question:resolved.results[].newScore`, `participants[].score` in `MatchSnapshot`                         |
-| RT-09 | Opponent status / progress          | `opponent:answered` (no chosen option), `presence:updated`, `currentQuestion.opponentAnswered`                             |
-| RT-10 | Disconnect / reconnect              | `presence:updated` (`graceDeadlineAt`), `session:ready.activeMatchId`, `match:join`/`match:sync` full snapshot resync      |
-| RT-11 | Match completion / official result  | `match:completed` (idempotent per `matchId`), `MatchSnapshot.completedResult`                                              |
-| RT-12 | Progression refresh trigger         | `match:completed.progressionStatus` + `progressionRefetchHint`; optional `progression:updated` **reserved pending #4**     |
-| RT-13 | Server and operation errors         | `connect_error`, `SocketAck` (`ok: false`), `server:error`, `SocketErrorCode` + `retryable` flag                           |
-| RT-14 | Leave/abandon match                 | `match:leave` ack + `match:completed` (`FORFEITED` / `ABANDONED` / `NO_RESULT`) distinct from transient `DISCONNECTED`     |
+| ID    | Capability                          | Mapped v0.1 Contract Element                                                                                           |
+| ----- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| RT-01 | Connect and authenticate            | `/gameplay` handshake `auth: { token, contractVersion }`, `connect_error`, `session:ready`, `socket.disconnect()`      |
+| RT-02 | Join and cancel matchmaking         | `queue:join`, `queue:cancel`, `queue:status`, `queue:updated`                                                          |
+| RT-03 | Match formed / match started        | `match:found`, `match:started`, `match:join`                                                                           |
+| RT-04 | Authoritative snapshot / resync     | `MatchSnapshot` via `match:join` ack, `match:sync` ack, `match:snapshot` event                                         |
+| RT-05 | Question presented                  | `question:presented` (no correct answer) + `currentQuestion` in `MatchSnapshot`                                        |
+| RT-06 | Answer submission & acknowledgement | `answer:submit` with `clientRequestId`, `SocketAck`, `ALREADY_ANSWERED` / `ANSWER_LATE` / `INVALID_OPTION` codes       |
+| RT-07 | Question resolution / expiry        | `question:resolved` (`reason: 'ALL_ANSWERED' \| 'TIMEOUT'`) + `currentQuestion.resolution`                             |
+| RT-08 | Score updates                       | `score:updated`, `question:resolved.results[].newScore`, `participants[].score` in `MatchSnapshot`                     |
+| RT-09 | Opponent status / progress          | `opponent:answered` (no chosen option), `presence:updated`, `currentQuestion.opponentAnswered`                         |
+| RT-10 | Disconnect / reconnect              | `presence:updated` (`graceDeadlineAt`), `session:ready.activeMatchId`, `match:join`/`match:sync` full snapshot resync  |
+| RT-11 | Match completion / official result  | `match:completed` (idempotent per `matchId`), `MatchSnapshot.completedResult`                                          |
+| RT-12 | Progression refresh trigger         | `match:completed.progressionStatus` + `progressionRefetchHint`; optional `progression:updated` **reserved pending #4** |
+| RT-13 | Server and operation errors         | `connect_error`, `SocketAck` (`ok: false`), `server:error`, `SocketErrorCode` + `retryable` flag                       |
+| RT-14 | Leave/abandon match                 | `match:leave` ack + `match:completed` (`FORFEITED` / `ABANDONED` / `NO_RESULT`) distinct from transient `DISCONNECTED` |
 
 ---
 
 ## 8. Answers to Section 3 Open Questions
 
-| #  | Question                                          | Proposed v0.1 Answer                                                                                         | Final?           |
-| -- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------- |
-| 1  | Exact namespace and event catalogue               | `/gameplay` namespace; events and schemas in [Section 4](#4-event-catalogue) and [Section 5](#5-payload-schemas-and-realistic-examples) | Proposed review  |
-| 2  | JWT handshake & mid-match expiry                  | `handshake.auth.token` (never query string); active match continues on mid-match expiry, refresh on reconnect | Pending #2       |
-| 3  | Identifiers for match, question & answer idempotency | `matchId`, `questionId` + `questionIndex`, and client UUID `clientRequestId` (deduped per `matchId+questionId+userId`) | Proposed review |
-| 4  | Sequence/version fields & out-of-order handling   | `matchVersion` + `sequence`; drop stale/duplicate; `match:sync` on sequence gap                              | Proposed review  |
-| 5  | Timing fields & clock offset                      | `startedAt`, `deadlineAt`, `durationMs`, `serverTime` (ISO 8601 UTC); client computes display-only offset    | Proposed review  |
-| 6  | Lost answer ack & safe resubmission               | Yes — resend with same `clientRequestId` returns `ok: true, duplicate: true, status: 'ALREADY_ANSWERED'`     | Proposed review  |
-| 7  | Immediate correctness & option shuffling          | Reveal correctness only at `question:resolved`; deterministic/shared option order per match                  | Open (Shravan)   |
-| 8  | Disconnect grace window & forfeit/draw rules      | `30 s` grace window; one-side timeout = `FORFEITED`, both-side = `NO_RESULT`, `match:leave` = immediate forfeit | Open (#3 / #4) |
-| 9  | Reconnect after match completion                  | `match:sync` returns persisted terminal `MatchSnapshot` with `completedResult`                               | Proposed review  |
-| 10 | Multiple open tabs / duplicate connections        | Newest authenticated socket replaces older socket (`session:replaced`) and resyncs via snapshot              | Open (Shravan)   |
-| 11 | Room IDs & direct room join/leave                 | Clients never emit raw room join/leave; only high-level `match:join`, `match:sync`, `match:leave`            | Proposed review  |
-| 12 | Error codes & ack shapes                          | Discriminated `SocketAck<T>` union + stable `SocketErrorCode` enum in [Section 3](#3-acknowledgement-and-error-model) | Proposed review |
-| 13 | Completion link to Prashik's progression (#4)     | Official result emitted first; `progressionStatus` + refetch hint included; `progression:updated` reserved   | Pending #4       |
-| 14 | Contract versioning for rolling deployments       | `contractVersion: '0.1'`; additive changes in `0.x`; breaking changes use a new namespace                    | Proposed review  |
+| #   | Question                                             | Proposed v0.1 Answer                                                                                                                    | Final?          |
+| --- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | Exact namespace and event catalogue                  | `/gameplay` namespace; events and schemas in [Section 4](#4-event-catalogue) and [Section 5](#5-payload-schemas-and-realistic-examples) | Proposed review |
+| 2   | JWT handshake & mid-match expiry                     | `handshake.auth.token` (never query string); active match continues on mid-match expiry, refresh on reconnect                           | Pending #2      |
+| 3   | Identifiers for match, question & answer idempotency | `matchId`, `questionId` + `questionIndex`, and client UUID `clientRequestId` (deduped per `matchId+questionId+userId`)                  | Proposed review |
+| 4   | Sequence/version fields & out-of-order handling      | `matchVersion` + `sequence`; drop stale/duplicate; `match:sync` on sequence gap                                                         | Proposed review |
+| 5   | Timing fields & clock offset                         | `startedAt`, `deadlineAt`, `durationMs`, `serverTime` (ISO 8601 UTC); client computes display-only offset                               | Proposed review |
+| 6   | Lost answer ack & safe resubmission                  | Yes — resend with same `clientRequestId` returns `ok: true, duplicate: true, status: 'ALREADY_ANSWERED'`                                | Proposed review |
+| 7   | Immediate correctness & option shuffling             | Reveal correctness only at `question:resolved`; deterministic/shared option order per match                                             | Open (Shravan)  |
+| 8   | Disconnect grace window & forfeit/draw rules         | `30 s` grace window; one-side timeout = `FORFEITED`, both-side = `NO_RESULT`, `match:leave` = immediate forfeit                         | Open (#3 / #4)  |
+| 9   | Reconnect after match completion                     | `match:sync` returns persisted terminal `MatchSnapshot` with `completedResult`                                                          | Proposed review |
+| 10  | Multiple open tabs / duplicate connections           | Newest authenticated socket replaces older socket (`session:replaced`) and resyncs via snapshot                                         | Open (Shravan)  |
+| 11  | Room IDs & direct room join/leave                    | Clients never emit raw room join/leave; only high-level `match:join`, `match:sync`, `match:leave`                                       | Proposed review |
+| 12  | Error codes & ack shapes                             | Discriminated `SocketAck<T>` union + stable `SocketErrorCode` enum in [Section 3](#3-acknowledgement-and-error-model)                   | Proposed review |
+| 13  | Completion link to Prashik's progression (#4)        | Official result emitted first; `progressionStatus` + refetch hint included; `progression:updated` reserved                              | Pending #4      |
+| 14  | Contract versioning for rolling deployments          | `contractVersion: '0.1'`; additive changes in `0.x`; breaking changes use a new namespace                                               | Proposed review |
 
 ---
 
@@ -971,26 +975,26 @@ Planned two-client automated Socket.IO integration tests (executed during [#12](
 
 ## 11. Open Decisions Requiring Team Confirmation
 
-| Decision                                             | Proposed Default                                                    | Owners to Confirm           |
-| ---------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- |
-| JWT claim names, revocation & mid-match expiry rule  | `handshake.auth.token`; active match finishes, refresh on reconnect | Prashik (#2), Shravan       |
-| Server-side late-answer transport buffer             | `0 ms` strict (or configurable small server-only buffer)            | Roshan, Shravan             |
-| Disconnect grace window duration                     | `30000 ms` (30 s)                                                   | Roshan, Shravan             |
-| Immediate per-answer correctness vs resolution-only  | Resolution-only (`question:resolved`)                               | Shravan, Roshan             |
-| Separate `question:expired` event vs `reason` field  | Single `question:resolved` with `reason: 'TIMEOUT'`                 | Shravan                     |
-| Option shuffling (shared/match-seed vs per-player)   | Deterministic match-seed / shared order                             | Roshan, Prashik             |
-| Duplicate tab behavior                               | Newest connection replaces older (`session:replaced`)               | Shravan, Roshan             |
-| Progression refresh / `progression:updated` event    | Official result first + refetch hint; event reserved for #4         | Roshan, Prashik, Shravan    |
-| Forfeit / abandon / no-result XP eligibility         | Defined solely by Prashik in #4                                     | Prashik (#4)                |
-| Rate-limit thresholds for queue & answer events      | Defined during #12 implementation                                   | Roshan                      |
-| HTTP server attach point & reverse proxy WebSocket   | Confirm in `apps/api` scaffold PR (#10)                             | Prashik (#10), Roshan       |
-| Match-history REST data source / read boundary       | Read from Roshan's persisted results via `MatchHistoryReader` + add `'no_result'` to `MatchHistoryOutcome` | Roshan, Prashik (#2 / #4)   |
-| `AuthSessionValidator` & `sid` revocation callbacks  | Exact TS signature, `onSessionRevoked` / `onAllSessionsRevoked` registration, `ACCOUNT_SUSPENDED` active-match policy | Prashik (#2), Roshan (#12)  |
-| 15-min JWT expiry during active match                | Keep active socket alive until disconnect/reconnect vs optional in-place `auth:refresh` event | Prashik (#2), Shravan, Roshan |
-| MongoDB replica-set transactions for outbox (#4)     | Confirm local/staging/prod MongoDB supports multi-document transactions for atomic result + outbox write | Prashik (#10), Roshan (#4)  |
-| Restart recovery max-downtime threshold              | `120 s` proposed before finalizing orphaned active matches as `NO_RESULT`    | Roshan (#12), Shravan       |
-| Player-only competitive gameplay (`admin` -> `FORBIDDEN`) | Block `admin` from competitive queues so leaderboards stay clean             | Prashik (#2), Shravan       |
-| `XpSource` values for forfeit / abandon / no-result  | Owned exclusively by Prashik in #2 / #4 (no XP calculated in game engine)    | Prashik (#2 / #4)           |
+| Decision                                                  | Proposed Default                                                                                                      | Owners to Confirm             |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| JWT claim names, revocation & mid-match expiry rule       | `handshake.auth.token`; active match finishes, refresh on reconnect                                                   | Prashik (#2), Shravan         |
+| Server-side late-answer transport buffer                  | `0 ms` strict (or configurable small server-only buffer)                                                              | Roshan, Shravan               |
+| Disconnect grace window duration                          | `30000 ms` (30 s)                                                                                                     | Roshan, Shravan               |
+| Immediate per-answer correctness vs resolution-only       | Resolution-only (`question:resolved`)                                                                                 | Shravan, Roshan               |
+| Separate `question:expired` event vs `reason` field       | Single `question:resolved` with `reason: 'TIMEOUT'`                                                                   | Shravan                       |
+| Option shuffling (shared/match-seed vs per-player)        | Deterministic match-seed / shared order                                                                               | Roshan, Prashik               |
+| Duplicate tab behavior                                    | Newest connection replaces older (`session:replaced`)                                                                 | Shravan, Roshan               |
+| Progression refresh / `progression:updated` event         | Official result first + refetch hint; event reserved for #4                                                           | Roshan, Prashik, Shravan      |
+| Forfeit / abandon / no-result XP eligibility              | Defined solely by Prashik in #4                                                                                       | Prashik (#4)                  |
+| Rate-limit thresholds for queue & answer events           | Defined during #12 implementation                                                                                     | Roshan                        |
+| HTTP server attach point & reverse proxy WebSocket        | Confirm in `apps/api` scaffold PR (#10)                                                                               | Prashik (#10), Roshan         |
+| Match-history REST data source / read boundary            | Read from Roshan's persisted results via `MatchHistoryReader` + add `'no_result'` to `MatchHistoryOutcome`            | Roshan, Prashik (#2 / #4)     |
+| `AuthSessionValidator` & `sid` revocation callbacks       | Exact TS signature, `onSessionRevoked` / `onAllSessionsRevoked` registration, `ACCOUNT_SUSPENDED` active-match policy | Prashik (#2), Roshan (#12)    |
+| 15-min JWT expiry during active match                     | Keep active socket alive until disconnect/reconnect vs optional in-place `auth:refresh` event                         | Prashik (#2), Shravan, Roshan |
+| MongoDB replica-set transactions for outbox (#4)          | Confirm local/staging/prod MongoDB supports multi-document transactions for atomic result + outbox write              | Prashik (#10), Roshan (#4)    |
+| Restart recovery max-downtime threshold                   | `120 s` proposed before finalizing orphaned active matches as `NO_RESULT`                                             | Roshan (#12), Shravan         |
+| Player-only competitive gameplay (`admin` -> `FORBIDDEN`) | Block `admin` from competitive queues so leaderboards stay clean                                                      | Prashik (#2), Shravan         |
+| `XpSource` values for forfeit / abandon / no-result       | Owned exclusively by Prashik in #2 / #4 (no XP calculated in game engine)                                             | Prashik (#2 / #4)             |
 
 ---
 
