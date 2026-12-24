@@ -1,4 +1,4 @@
-﻿# SkillDuels
+# SkillDuels
 
 SkillDuels is a competitive learning and quiz battle platform where students challenge each other in real-time, two-player quiz battles. Players choose skill categories, answer timed questions, track live scores, earn XP and badges, climb global and weekly leaderboards, and review their profiles and match history. Administrators manage quiz categories, questions and content moderation.
 
@@ -8,7 +8,7 @@ SkillDuels is a competitive learning and quiz battle platform where students cha
 
 **Phase 1 is in progress:**
 
-- **UI-ARCH-001 (in review):** the "Duel Ledger" design system, 15 accessible primitives, responsive application shell with sidebar/drawer navigation, lazy placeholder routes, living component reference (`/design`), presentational gameplay components and static duel preview (`/play`). This implements [#5](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/5) and the shell/routing foundation of [#6](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/6); route guards remain in #6 after the auth contract.
+- **UI-ARCH-001 (in review):** the "Duel Ledger" design system, 17 accessible primitives (all 15 required components plus IconButton and Alert), responsive application shell with sidebar/drawer navigation, lazy placeholder routes, living component reference (`/design`), presentational gameplay components and static duel preview (`/play`). This implements [#5](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/5) and the shell/routing foundation of [#6](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/6); route guards remain in #6 after the auth contract.
 - Backend foundation: backend scaffold/shared infrastructure ([#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10), Prashik lead with Roshan review) is ready; auth APIs ([#11](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/11)) follow the REST contract.
 - Contracts: REST API v0.1 ([#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2), Prashik) and Socket.IO gameplay v0.1 ([#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3), Roshan) remain unapproved drafts; match-completion handoff ([#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)) depends on both.
 - No product business flows, backend modules or live gameplay are implemented yet; the foundation, `/design` and `/play` are explicit static previews.
@@ -50,20 +50,20 @@ The backend is a modular monolith. No microservices are planned. See [`docs/arch
 
 ```text
 Skillduels/
-â”œâ”€ apps/
-â”‚  â””â”€ web/                  # React + TypeScript + Vite frontend (current scaffold)
-â”‚                             # apps/api (Express backend) is planned; not scaffolded yet
-â”œâ”€ packages/                # Shared TypeScript contracts (planned; not created yet)
-â”œâ”€ docs/
-â”‚  â”œâ”€ architecture/         # System/frontend architecture, ownership, ADRs
-â”‚  â”œâ”€ api/                  # REST, Socket.IO and integration contract status
-â”‚  â””â”€ project-management/   # Backlog, milestones, traceability, release checklist
-â”œâ”€ .github/                 # Issue/PR templates, CODEOWNERS, CI workflow
-â”œâ”€ package.json             # npm workspaces root and quality-gate scripts
-â””â”€ README.md
+├─ apps/
+│  └─ web/                  # React + TypeScript + Vite frontend (design system, shell, /design, /play preview)
+│                             # apps/api (Express backend, Socket.IO) is planned; not scaffolded yet
+├─ packages/                # Shared TypeScript contracts (planned; not created yet)
+├─ docs/
+│  ├─ architecture/         # System/frontend architecture, ownership, ADRs
+│  ├─ api/                  # REST, Socket.IO and integration contract status
+│  └─ project-management/   # Backlog, milestones, traceability, release checklist
+├─ .github/                 # Issue/PR templates, CODEOWNERS, CI workflow
+├─ package.json             # npm workspaces root and quality-gate scripts
+└─ README.md
 ```
 
-Planned frontend structure inside `apps/web/src/` is documented in [`docs/architecture/frontend-architecture.md`](docs/architecture/frontend-architecture.md).
+The implemented frontend structure inside `apps/web/src/` is documented in [`docs/architecture/frontend-architecture.md`](docs/architecture/frontend-architecture.md), and the design language in [`docs/architecture/design-system.md`](docs/architecture/design-system.md).
 
 ## Prerequisites
 

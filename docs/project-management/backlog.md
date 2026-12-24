@@ -1,4 +1,4 @@
-﻿# SkillDuels Backlog
+# SkillDuels Backlog
 
 Status snapshot: **2026-12-24** (Phase 0 foundation complete via PR #9; Phase 1 work handed off and unblocked).
 
@@ -22,7 +22,7 @@ Board workflow: `BACKLOG -> READY -> IN PROGRESS -> IN REVIEW -> BLOCKED / DONE`
 | SD-103 | [#7](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/7)   | API client, auth session and REST service layer                                    | Shravan                          | High     | M1        | BLOCKED (#2)                                                            | SD-002, SD-101, SD-102              |
 | SD-104 | [#8](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/8)   | Authentication screens - registration, login and onboarding                        | Shravan                          | High     | M1        | BLOCKED (#2, #7)                                                        | SD-002, SD-101, SD-102, SD-103      |
 
-PR #9 was merged on 2026-12-24 under Shravan's team-lead review responsibility after a documented self-review and a temporary, immediately restored branch-protection exception (see [github-workflow-setup.md](github-workflow-setup.md)). **UI-ARCH-001** implements SD-101 (#5: design tokens, 15 reusable primitives, docs and tests) and the shell/routing portion of SD-102 (#6: app shell, responsive navigation, lazy placeholder routes, living `/design` gallery, presentational gameplay components and `/play` static preview); guards and authenticated/admin route groups remain in #6. #2, #3, #10, #5 and #6 are ready/in progress; #4, #7, #8, #11 and #12 remain blocked until their contract/scaffold dependencies close. Backend follow-up implementation issues (match engine, timers, scoring, results, profiles, content, progression, leaderboards) are broken down by Prashik and Roshan within their ownership.
+PR #9 was merged on 2026-12-24 under Shravan's team-lead review responsibility after a documented self-review and a temporary, immediately restored branch-protection exception (see [github-workflow-setup.md](github-workflow-setup.md)). **UI-ARCH-001** implements SD-101 (#5: design tokens, 17 reusable primitives including all 15 required components plus IconButton and Alert, docs and tests) and the shell/routing portion of SD-102 (#6: app shell, responsive navigation, lazy placeholder routes, living `/design` gallery, presentational gameplay components and `/play` static preview); guards and authenticated/admin route groups remain in #6. #2, #3, #10, #5 and #6 are ready/in progress; #4, #7, #8, #11 and #12 remain blocked until their contract/scaffold dependencies close. Backend follow-up implementation issues (match engine, timers, scoring, results, profiles, content, progression, leaderboards) are broken down by Prashik and Roshan within their ownership.
 
 ## 2. Backend handoff and contract dependencies (owners: Prashik and Roshan)
 
