@@ -1,18 +1,17 @@
-# SkillDuels
+﻿# SkillDuels
 
 SkillDuels is a competitive learning and quiz battle platform where students challenge each other in real-time, two-player quiz battles. Players choose skill categories, answer timed questions, track live scores, earn XP and badges, climb global and weekly leaderboards, and review their profiles and match history. Administrators manage quiz categories, questions and content moderation.
 
 ## Project status
 
-**Phase 0 - Foundation complete** (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), merged 2026-12-24 under Shravan's team-lead review responsibility). The repository contains architecture, contract governance, project-management documentation, GitHub workflow configuration, CI quality gates and a minimal React + TypeScript + Vite toolchain scaffold.
+**Phase 0 - Foundation complete** (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), merged 2026-12-24 under Shravan's team-lead review responsibility). The repository contains architecture and contract governance, project-management documentation, GitHub workflow configuration, CI quality gates and an npm-workspaces TypeScript foundation.
 
-**Phase 1 is starting in parallel:**
+**Phase 1 is in progress:**
 
-- Frontend foundation: design system ([#5](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/5)) and routing/layouts/guards ([#6](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/6)) are ready for Shravan.
+- **UI-ARCH-001 (in review):** the "Duel Ledger" design system, 15 accessible primitives, responsive application shell with sidebar/drawer navigation, lazy placeholder routes, living component reference (`/design`), presentational gameplay components and static duel preview (`/play`). This implements [#5](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/5) and the shell/routing foundation of [#6](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/6); route guards remain in #6 after the auth contract.
 - Backend foundation: backend scaffold/shared infrastructure ([#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10), Prashik lead with Roshan review) is ready; auth APIs ([#11](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/11)) follow the REST contract.
-- Contracts: REST API v0.1 ([#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2), Prashik) and Socket.IO gameplay v0.1 ([#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3), Roshan) are unblocked and in progress; match-completion handoff ([#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)) depends on both.
-- No product screens, backend modules or gameplay features are implemented yet.
-
+- Contracts: REST API v0.1 ([#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2), Prashik) and Socket.IO gameplay v0.1 ([#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3), Roshan) remain unapproved drafts; match-completion handoff ([#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)) depends on both.
+- No product business flows, backend modules or live gameplay are implemented yet; the foundation, `/design` and `/play` are explicit static previews.
 - Phase 0 task: [#1](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/1) (completed via PR #9)
 - Backlog and next tasks: [`docs/project-management/backlog.md`](docs/project-management/backlog.md)
 - Integration milestones: [`docs/project-management/integration-milestones.md`](docs/project-management/integration-milestones.md)
@@ -51,17 +50,17 @@ The backend is a modular monolith. No microservices are planned. See [`docs/arch
 
 ```text
 Skillduels/
-├─ apps/
-│  └─ web/                  # React + TypeScript + Vite frontend (current scaffold)
-│                             # apps/api (Express backend) is planned; not scaffolded yet
-├─ packages/                # Shared TypeScript contracts (planned; not created yet)
-├─ docs/
-│  ├─ architecture/         # System/frontend architecture, ownership, ADRs
-│  ├─ api/                  # REST, Socket.IO and integration contract status
-│  └─ project-management/   # Backlog, milestones, traceability, release checklist
-├─ .github/                 # Issue/PR templates, CODEOWNERS, CI workflow
-├─ package.json             # npm workspaces root and quality-gate scripts
-└─ README.md
+â”œâ”€ apps/
+â”‚  â””â”€ web/                  # React + TypeScript + Vite frontend (current scaffold)
+â”‚                             # apps/api (Express backend) is planned; not scaffolded yet
+â”œâ”€ packages/                # Shared TypeScript contracts (planned; not created yet)
+â”œâ”€ docs/
+â”‚  â”œâ”€ architecture/         # System/frontend architecture, ownership, ADRs
+â”‚  â”œâ”€ api/                  # REST, Socket.IO and integration contract status
+â”‚  â””â”€ project-management/   # Backlog, milestones, traceability, release checklist
+â”œâ”€ .github/                 # Issue/PR templates, CODEOWNERS, CI workflow
+â”œâ”€ package.json             # npm workspaces root and quality-gate scripts
+â””â”€ README.md
 ```
 
 Planned frontend structure inside `apps/web/src/` is documented in [`docs/architecture/frontend-architecture.md`](docs/architecture/frontend-architecture.md).
@@ -114,6 +113,7 @@ No runtime environment variables are required in Phase 0. As integration begins:
 - [Contributing guide](CONTRIBUTING.md)
 - [System architecture](docs/architecture/overview.md)
 - [Frontend architecture](docs/architecture/frontend-architecture.md)
+- [Design system](docs/architecture/design-system.md)
 - [Ownership and boundaries](docs/architecture/ownership.md)
 - [Architecture decision records](docs/architecture/adr/README.md)
 - [API and Socket.IO contract registry](docs/api/README.md)
