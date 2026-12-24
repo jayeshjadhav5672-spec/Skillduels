@@ -12,8 +12,8 @@
 
 ## Changelog
 
-| Version    | Date       | Author | Summary                                                                                                                                                  |
-| ---------- | ---------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version    | Date       | Author | Summary                                                                                                                                                                                                            |
+| ---------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | v0.1-draft | 2026-12-24 | Roshan | Proposed MongoDB transactional outbox + in-process progression service design, immutable `MatchCompleted` payload, lease/retry/DLQ recovery, idempotency keys, source-of-truth matrix, and REST v0.1 refresh path. |
 
 ---
@@ -32,11 +32,11 @@ Without a durable, idempotent handoff contract, a crash between saving the match
 
 ### 2.1 Why this pattern (alternatives compared)
 
-| Approach                                        | Reliability                        | Complexity | Decision (Proposed v0.1)                                                    |
-| ----------------------------------------------- | ---------------------------------- | ---------- | --------------------------------------------------------------------------- |
-| Direct in-process call after match save         | **Unsafe** (crash = lost XP)       | Lowest     | Rejected — dual-write problem between `matches` and `progression`           |
-| **MongoDB transactional outbox + in-process call** | **Strong** (atomic commit + retry) | Moderate   | **Recommended** — fits modular monolith without adding Kafka/RabbitMQ ops   |
-| External message broker (Kafka / RabbitMQ / SQS) | Strong                             | High       | Deferred — unnecessary infrastructure overhead for current team/milestone   |
+| Approach                                           | Reliability                        | Complexity | Decision (Proposed v0.1)                                                  |
+| -------------------------------------------------- | ---------------------------------- | ---------- | ------------------------------------------------------------------------- |
+| Direct in-process call after match save            | **Unsafe** (crash = lost XP)       | Lowest     | Rejected — dual-write problem between `matches` and `progression`         |
+| **MongoDB transactional outbox + in-process call** | **Strong** (atomic commit + retry) | Moderate   | **Recommended** — fits modular monolith without adding Kafka/RabbitMQ ops |
+| External message broker (Kafka / RabbitMQ / SQS)   | Strong                             | High       | Deferred — unnecessary infrastructure overhead for current team/milestone |
 
 > **Prerequisite to confirm in [#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10):** MongoDB multi-document transactions require a **replica set** (even in local development/Docker — standalone `mongod` does **not** support transactions). Prashik and Roshan must confirm replica-set configuration for local, CI, staging, and production before implementing the outbox.
 
@@ -82,7 +82,7 @@ Roshan (game-engine / matches / realtime)     Outbox Relay           Prashik (pr
 
 ### 2.3 Non-negotiable guarantees
 
-1. **Persist before handoff:** The official match result is durable *before* progression executes or `match:completed` emits.
+1. **Persist before handoff:** The official match result is durable _before_ progression executes or `match:completed` emits.
 2. **Atomic write (match + outbox):** Result finalization and `outbox_events` insertion commit together or roll back together in one MongoDB transaction.
 3. **Immutable event payload:** Once written, `outbox_events.payload` is never mutated. Any retry or replay delivers the exact original payload.
 4. **At-least-once delivery:** The outbox relay guarantees every committed event is dispatched until acknowledged (`PROCESSED`) or escalated (`DEAD_LETTER`).
@@ -181,13 +181,13 @@ export interface MatchCompletedEvent {
 
 ### 3.3 Alignment with REST v0.1 `MatchHistoryOutcome` (#2)
 
-| `MatchCompletedEvent.status` | `outcome`   | `completionReason`                                                   | Winner / Other `outcome` | REST v0.1 `MatchHistoryOutcome` (#2)                             |
-| ---------------------------- | ----------- | -------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
-| `COMPLETED`                  | `WIN`       | `ALL_QUESTIONS_COMPLETED`                                            | `WIN` / `LOSS`           | `'win'` / `'loss'`                                               |
-| `COMPLETED`                  | `DRAW`      | `ALL_QUESTIONS_COMPLETED`                                            | `DRAW` / `DRAW`          | `'draw'` / `'draw'`                                              |
-| `FORFEITED`                  | `WIN`       | `OPPONENT_DISCONNECT_TIMEOUT` \| `OPPONENT_LEFT` \| `OPPONENT_ACCOUNT_ACTION` | `WIN` / `FORFEITED`      | `'forfeit_win'` / `'forfeit_loss'`                               |
-| `ABANDONED`                  | `ABANDONED` | `LEFT_BEFORE_START`                                                  | `ABANDONED` / `ABANDONED` | `'abandoned'` / `'abandoned'`                                    |
-| `NO_RESULT`                  | `NO_RESULT` | `BOTH_DISCONNECTED_TIMEOUT` \| `SERVER_UNRECOVERABLE_DOWNTIME`       | `NO_RESULT` / `NO_RESULT` | `'no_result'` / `'no_result'` *(proposed addition to #2 draft)* |
+| `MatchCompletedEvent.status` | `outcome`   | `completionReason`                                                            | Winner / Other `outcome`  | REST v0.1 `MatchHistoryOutcome` (#2)                            |
+| ---------------------------- | ----------- | ----------------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------- |
+| `COMPLETED`                  | `WIN`       | `ALL_QUESTIONS_COMPLETED`                                                     | `WIN` / `LOSS`            | `'win'` / `'loss'`                                              |
+| `COMPLETED`                  | `DRAW`      | `ALL_QUESTIONS_COMPLETED`                                                     | `DRAW` / `DRAW`           | `'draw'` / `'draw'`                                             |
+| `FORFEITED`                  | `WIN`       | `OPPONENT_DISCONNECT_TIMEOUT` \| `OPPONENT_LEFT` \| `OPPONENT_ACCOUNT_ACTION` | `WIN` / `FORFEITED`       | `'forfeit_win'` / `'forfeit_loss'`                              |
+| `ABANDONED`                  | `ABANDONED` | `LEFT_BEFORE_START`                                                           | `ABANDONED` / `ABANDONED` | `'abandoned'` / `'abandoned'`                                   |
+| `NO_RESULT`                  | `NO_RESULT` | `BOTH_DISCONNECTED_TIMEOUT` \| `SERVER_UNRECOVERABLE_DOWNTIME`                | `NO_RESULT` / `NO_RESULT` | `'no_result'` / `'no_result'` _(proposed addition to #2 draft)_ |
 
 > **Action for Prashik (#2):** Confirm either adding `'no_result'` to `MatchHistoryOutcome` (recommended) or omitting `NO_RESULT` rows in `MatchHistoryReader` (with Shravan product approval). Never silently remap `NO_RESULT` to `'abandoned'` or `'draw'`.
 
@@ -236,8 +236,8 @@ export interface OutboxEventRecord {
 
 1. **Claim (atomic `findOneAndUpdate`):** Select one row where:
    - `(status === 'PENDING' && nextAttemptAt <= now)` **OR**
-   - `(status === 'PROCESSING' && leaseExpiresAt <= now)` *(lease recovery after worker crash or restart)*
-   Atomically set `status = 'PROCESSING'`, `leaseOwner = workerId`, `leaseExpiresAt = now + 30_000 ms`, and increment `attemptCount`.
+   - `(status === 'PROCESSING' && leaseExpiresAt <= now)` _(lease recovery after worker crash or restart)_
+     Atomically set `status = 'PROCESSING'`, `leaseOwner = workerId`, `leaseExpiresAt = now + 30_000 ms`, and increment `attemptCount`.
 2. **Dispatch:** Call Prashik's in-process `ProgressionService.applyMatchCompletion(event.payload)` (see [Section 6](#6-cross-module-integration-interfaces)).
 3. **Success:** Conditional update matching `{ _id, leaseOwner: workerId, status: 'PROCESSING' }` -> set `status = 'PROCESSED'`, `processedAt = now`, `leaseOwner = null`, `leaseExpiresAt = null`, `lastError = null`.
 4. **Transient failure:**
@@ -253,26 +253,23 @@ export interface OutboxEventRecord {
 
 Prashik's REST v0.1 draft defines `xp_transactions` with a unique compound index `(userId, idempotencyKey)` and `user_badges` with a unique compound index `(userId, badgeId)`. Proposed key conventions:
 
-| Reward source             | Deterministic `xpIdempotencyKey`                     | Guarantees                              |
-| ------------------------- | ---------------------------------------------------- | --------------------------------------- |
-| Match result XP           | `match:<matchId>:result`                             | At most 1 result XP row per user/match  |
-| Achievement / badge bonus | `match:<matchId>:achievement:<achievementId>`        | At most 1 bonus per badge per match     |
-| Streak bonus              | `match:<matchId>:streak:<streakCount>`               | At most 1 streak award per match        |
+| Reward source             | Deterministic `xpIdempotencyKey`              | Guarantees                             |
+| ------------------------- | --------------------------------------------- | -------------------------------------- |
+| Match result XP           | `match:<matchId>:result`                      | At most 1 result XP row per user/match |
+| Achievement / badge bonus | `match:<matchId>:achievement:<achievementId>` | At most 1 bonus per badge per match    |
+| Streak bonus              | `match:<matchId>:streak:<streakCount>`        | At most 1 streak award per match       |
 
 ### 5.2 Eligibility & `XpSource` decisions (owned exclusively by Prashik)
 
 Prashik's REST v0.1 draft currently lists:
+
 ```ts
 type XpSource =
-  | 'match_win'
-  | 'match_loss'
-  | 'match_draw'
-  | 'achievement_bonus'
-  | 'streak_bonus'
-  | 'adjustment'
+  'match_win' | 'match_loss' | 'match_draw' | 'achievement_bonus' | 'streak_bonus' | 'adjustment'
 ```
 
 Open decisions for Prashik to finalize before sign-off:
+
 - XP eligibility & amounts for **draws**, **0-0 matches**, **zero-answer participants**, **`FORFEITED`** (`forfeit_win` / `forfeit_loss`), **`ABANDONED`**, and **`NO_RESULT`**.
 - Whether `forfeit_win` / `forfeit_loss` reuse `match_win` / `match_loss` or introduce dedicated `XpSource` enum values.
 - Streak update behavior on draws, forfeits, and disconnects.
@@ -328,16 +325,16 @@ Aligned with Prashik's REST v0.1 draft Section 11.2 (`GET /api/v1/users/me/match
 
 ## 8. Source-of-Truth Matrix
 
-| Data item                                          | Source of truth                                  | Written by | Consumed via                                                     |
-| -------------------------------------------------- | ------------------------------------------------ | ---------- | ---------------------------------------------------------------- |
-| Per-question correctness & official match score    | `matches` (Roshan)                               | Roshan     | Socket.IO events (`#3`), `MatchCompletedEvent` (`#4`)            |
-| Winner / draw / forfeit / abandon / `NO_RESULT`    | `matches` (Roshan)                               | Roshan     | Socket.IO `match:completed`, `MatchHistoryReader`, `#4` outbox   |
-| Durable completion delivery state                  | `outbox_events` (Roshan)                         | Roshan     | Outbox relay & ops monitoring                                    |
-| Match history list (`EP-USER-04`)                  | `matches` (Roshan) + enrichment (Prashik)        | Read-only  | `MatchHistoryReader` + `categories` + `users` + `xp_transactions`|
-| XP ledger, levels, ranks, streaks                  | `xp_transactions`, `progression_profiles` (Prashik) | Prashik | REST `EP-PROG-01`, `EP-PROG-04`                                  |
-| Badges & achievements                              | `badges`, `user_badges` (Prashik)                | Prashik    | REST `EP-PROG-02`, `EP-PROG-03`                                  |
-| Global and weekly leaderboards                     | `weekly_leaderboards` + profiles (Prashik)       | Prashik    | REST `EP-LB-01`, `EP-LB-02`                                      |
-| Socket.IO completion/invalidation notifications    | `realtime` gateway (Roshan)                      | Roshan     | Socket.IO `/gameplay` (`match:completed`, `progression:updated`) |
+| Data item                                       | Source of truth                                     | Written by | Consumed via                                                      |
+| ----------------------------------------------- | --------------------------------------------------- | ---------- | ----------------------------------------------------------------- |
+| Per-question correctness & official match score | `matches` (Roshan)                                  | Roshan     | Socket.IO events (`#3`), `MatchCompletedEvent` (`#4`)             |
+| Winner / draw / forfeit / abandon / `NO_RESULT` | `matches` (Roshan)                                  | Roshan     | Socket.IO `match:completed`, `MatchHistoryReader`, `#4` outbox    |
+| Durable completion delivery state               | `outbox_events` (Roshan)                            | Roshan     | Outbox relay & ops monitoring                                     |
+| Match history list (`EP-USER-04`)               | `matches` (Roshan) + enrichment (Prashik)           | Read-only  | `MatchHistoryReader` + `categories` + `users` + `xp_transactions` |
+| XP ledger, levels, ranks, streaks               | `xp_transactions`, `progression_profiles` (Prashik) | Prashik    | REST `EP-PROG-01`, `EP-PROG-04`                                   |
+| Badges & achievements                           | `badges`, `user_badges` (Prashik)                   | Prashik    | REST `EP-PROG-02`, `EP-PROG-03`                                   |
+| Global and weekly leaderboards                  | `weekly_leaderboards` + profiles (Prashik)          | Prashik    | REST `EP-LB-01`, `EP-LB-02`                                       |
+| Socket.IO completion/invalidation notifications | `realtime` gateway (Roshan)                         | Roshan     | Socket.IO `/gameplay` (`match:completed`, `progression:updated`)  |
 
 ---
 
@@ -349,7 +346,7 @@ Aligned with Prashik's REST v0.1 draft Section 11.2 (`GET /api/v1/users/me/match
 - **Crash mid-processing in Prashik's service:** Stale `PROCESSING` lease expires (`30 s`); another claim retries safely via `xpIdempotencyKey` and `user_badges` unique index.
 - **Duplicate `match:completed` emission or manual DLQ replay:** Frontend deduplicates by `matchId`; Prashik returns `'ALREADY_PROCESSED'`.
 - **Player reconnects after completion and progression:** `match:sync` returns terminal `MatchSnapshot`; REST refetch shows updated XP/history.
-- **UTC ISO-week boundary crossed during a match:** Weekly leaderboard bucket assigned by **`completedAt` (UTC)** *(proposed — Prashik confirms)*.
+- **UTC ISO-week boundary crossed during a match:** Weekly leaderboard bucket assigned by **`completedAt` (UTC)** _(proposed — Prashik confirms)_.
 - **Category/question edited or archived after match:** Match history and results retain immutable IDs/scores; soft-archiving preserves referential integrity.
 - **Result correction/reversal:** Out of scope for v0.1; if added later, use append-only `adjustment` entries in `xp_transactions` rather than rewriting history.
 
@@ -374,16 +371,16 @@ Aligned with Prashik's REST v0.1 draft Section 11.2 (`GET /api/v1/users/me/match
 
 ## 11. Open Decisions Requiring Team Confirmation
 
-| Decision                                             | Proposed Default                                           | Owners to Confirm        |
-| ---------------------------------------------------- | ---------------------------------------------------------- | ------------------------ |
-| MongoDB replica-set transactions (dev/CI/prod)       | Enabled for atomic `matches` + `outbox_events` write       | Prashik (#10), Roshan    |
-| `NO_RESULT` in REST `MatchHistoryOutcome` (#2)       | Add `'no_result'` (or omit from history with Shravan OK)   | Prashik (#2), Shravan    |
-| `XpSource` values for forfeit / abandon / no-result  | Owned exclusively by Prashik                               | Prashik (#2 / #4)        |
-| Weekly leaderboard week boundary timestamp           | `completedAt` (UTC ISO week)                               | Prashik (#4)             |
-| `progression:updated` Socket.IO event vs poll-only   | Emit lightweight invalidation signal + REST fallback       | Shravan, Roshan, Prashik |
-| Outbox retry backoff, `maxAttempts` (`8`), lease (`30 s`) | Defaults in Section 4; tune under staging load        | Roshan, Prashik          |
-| `ProgressionCompletionHandler` internal atomicity    | Transaction or idempotent multi-step writes                | Prashik (#4 / #11)       |
-| Minimum participation rules (0-0 / zero answers)     | Defined by Prashik                                         | Prashik (#4)             |
+| Decision                                                  | Proposed Default                                         | Owners to Confirm        |
+| --------------------------------------------------------- | -------------------------------------------------------- | ------------------------ |
+| MongoDB replica-set transactions (dev/CI/prod)            | Enabled for atomic `matches` + `outbox_events` write     | Prashik (#10), Roshan    |
+| `NO_RESULT` in REST `MatchHistoryOutcome` (#2)            | Add `'no_result'` (or omit from history with Shravan OK) | Prashik (#2), Shravan    |
+| `XpSource` values for forfeit / abandon / no-result       | Owned exclusively by Prashik                             | Prashik (#2 / #4)        |
+| Weekly leaderboard week boundary timestamp                | `completedAt` (UTC ISO week)                             | Prashik (#4)             |
+| `progression:updated` Socket.IO event vs poll-only        | Emit lightweight invalidation signal + REST fallback     | Shravan, Roshan, Prashik |
+| Outbox retry backoff, `maxAttempts` (`8`), lease (`30 s`) | Defaults in Section 4; tune under staging load           | Roshan, Prashik          |
+| `ProgressionCompletionHandler` internal atomicity         | Transaction or idempotent multi-step writes              | Prashik (#4 / #11)       |
+| Minimum participation rules (0-0 / zero answers)          | Defined by Prashik                                       | Prashik (#4)             |
 
 ---
 
