@@ -23,7 +23,7 @@
 - Phase 0 foundation (Issue #1 / PR #9) merged and handed off; labels, milestones, issues #1–#12, branch protection, CI and docs established.
 - UI-ARCH-001 ("Duel Ledger" design system, 17 primitives, responsive shell, lazy routes, `/design` gallery, 8 gameplay components, `/play` static preview) implemented on branch `feature/UI-ARCH-001-design-system`; PR [#13](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/13) open with green CI, 11 QA screenshots, docs; reviewers requested.
 - REST-REVIEW-001 preliminary review of Prashik's draft posted on Issue #2 ([comment](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2#issuecomment-8042013294)): 6 blocking findings, required decisions, 20 non-blocking items, full OD-01..OD-12 assessment. Contract not approved.
-- SHRAVAN-COORD-002 coordination pack (this PR): milestone tracker, dependency matrix, readiness checklist, SRS acceptance matrix, risk register, weekly report and index.
+- SHRAVAN-COORD-002 coordination pack ([PR #17](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/17)): milestone tracker, dependency matrix, readiness checklist, SRS acceptance matrix, risk register, weekly report and index.
 
 **In review / pending**
 
@@ -64,8 +64,8 @@
 | Metric                                             | Value                                                                     |
 | -------------------------------------------------- | ------------------------------------------------------------------------- |
 | Merged PRs on `main`                               | 1 (PR #9 Phase 0 foundation)                                              |
-| Open PRs                                           | 3 (#13 non-draft frontend; #14 draft; #15 draft)                          |
-| Open PRs with CI green                             | 3 / 3 (`Web quality gates = SUCCESS`)                                     |
+| Open PRs                                           | 4 (#13 frontend; #14 draft #4; #15 draft #3; #17 coordination docs)       |
+| Open PRs with CI green                             | 4 / 4 (`Web quality gates = SUCCESS`)                                     |
 | Reviews submitted on open PRs                      | 0                                                                         |
 | Open issues                                        | 11 (#2–#8, #10–#12, #16 coordination)                                     |
 | Closed issues                                      | 1 (#1 Phase 0)                                                            |
