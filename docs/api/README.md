@@ -8,7 +8,7 @@ This directory is the written source of truth for SkillDuels interfaces between 
 
 | Contract                                                                  | Owner                                     | Document                                                           | Status                                         | Blocking issue                                                     |
 | ------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------ |
-| REST API v0.1 (auth, profiles, content, admin, progression, leaderboards) | Prashik (@prashikahire7-byte)             | [rest-contracts.md](rest-contracts.md)                             | **Not defined** - capability requirements only | [#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2) |
+| REST API v0.1 (auth, profiles, content, admin, progression, leaderboards) | Prashik (@prashikahire7-byte)             | [rest-contracts.md](rest-contracts.md)                             | **Draft v0.1** - awaiting review and sign-off  | [#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2) |
 | Socket.IO gameplay v0.1 (matchmaking, live match, reconnect, completion)  | Roshan (@roshanthorat2208-hash)           | [socket-contracts.md](socket-contracts.md)                         | **Not defined** - capability requirements only | [#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3) |
 | Match completion, XP/progression and leaderboard integration              | Roshan + Prashik (coordinated by Shravan) | [match-completion-integration.md](match-completion-integration.md) | **Not defined** - open decisions recorded      | [#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4) |
 | Shared TypeScript contract package (`packages/contracts`)                 | Jointly reviewed                          | Not created                                                        | Planned after contracts v0.1 are approved      | Follows #2, #3, #4                                                 |
@@ -40,9 +40,9 @@ Every approved contract must define:
 8. **Security constraints**: fields that must never be returned (password hashes, correct answers before resolution, internal admin fields) and trust boundaries.
 9. **Test implications**: integration/e2e evidence required before dependent tasks are marked Done.
 
-## 4. Candidate error envelope (not approved)
+## 4. Standard REST error envelope (Draft v0.1 - not approved)
 
-For REST, the following shape is offered as a starting point for Prashik to accept, modify or replace in #2:
+Proposed in [rest-contracts.md](rest-contracts.md#21-standard-response-envelopes-proposed) (Issue #2) and pending Shravan's final sign-off:
 
 ```json
 {
@@ -66,15 +66,15 @@ Socket.IO acknowledgement errors need an equivalent machine-readable shape defin
 
 The frontend requires the following capability groups. Detailed requirement IDs are listed in each contract document; the backend owner maps each ID to approved endpoints/events.
 
-| Group                    | REST (Prashik, #2)                                              | Socket.IO (Roshan, #3)                                                                                                                          |
-| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authentication & session | Register, login, logout, current user, refresh (if used)        | Authenticated connection handshake, auth error handling                                                                                         |
-| Player profile           | Own/public profile read, update, match history read             | Player identity/display data within match snapshots                                                                                             |
-| Categories & content     | Categories list/details; admin question and category management | Category/question data delivered during a match                                                                                                 |
-| Matchmaking & live match | Match history/result lookup as agreed                           | Queue join/cancel, match found, snapshot, question, answer submit/ack, resolve/expiry, score/opponent updates, disconnect/reconnect, completion |
-| XP, badges & ranks       | Progression summary, achievements/badges                        | Result-triggered refresh path via #4 (if event-based)                                                                                           |
-| Leaderboards             | Global and weekly leaderboards with pagination                  | None required unless contract decides otherwise                                                                                                 |
-| System                   | Health check/status as agreed                                   | Connection/server error events                                                                                                                  |
+| Group                    | REST (Prashik, #2 - Draft v0.1)                                                 | Socket.IO (Roshan, #3)                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication & session | Register, login, logout, logout-all, current user, refresh cookie rotation      | Authenticated connection handshake, auth error handling                                                                                         |
+| Player profile           | Own/public profile read, update, paginated match history read (via #4 boundary) | Player identity/display data within match snapshots                                                                                             |
+| Categories & content     | Active categories list/details; admin category and question CRUD/moderation     | Category/question data delivered during a match                                                                                                 |
+| Matchmaking & live match | Match history read via Roshan's `MatchHistoryReader` interface                  | Queue join/cancel, match found, snapshot, question, answer submit/ack, resolve/expiry, score/opponent updates, disconnect/reconnect, completion |
+| XP, badges & ranks       | Progression summary, earned badges, achievements catalogue, XP history ledger   | Result-triggered refresh path via #4 (if event-based)                                                                                           |
+| Leaderboards             | Global and weekly leaderboards with pagination and UTC ISO-week metadata        | None required unless contract decides otherwise                                                                                                 |
+| System                   | Health check (`GET /api/v1/health`)                                             | Connection/server error events                                                                                                                  |
 
 ## 6. Change process
 
