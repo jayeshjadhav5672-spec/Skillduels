@@ -1,0 +1,224 @@
+/* ==========================================================================
+   SkillDuels Design Tokens — "The Duel Ledger"
+   --------------------------------------------------------------------------
+   Layer 1: primitive palette values.
+   Layer 2: semantic roles consumed by components and pages.
+   Theme: dark-first. Components must use semantic tokens, never raw hex.
+   Light-theme extension: override the semantic layer under
+   [data-theme='light'] once its contrast pairs are verified — see
+   docs/architecture/design-system.md.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ------------------------------------------------------------------------
+     Layer 1 — Primitive palette
+     ------------------------------------------------------------------------ */
+  --ref-ink-950: #070b14;
+  --ref-ink-900: #0d1424;
+  --ref-ink-850: #0a101d;
+  --ref-ink-800: #141e33;
+  --ref-ink-700: #1b2942;
+  --ref-slate-500: #566c94;
+  --ref-slate-400: #6680aa;
+  --ref-slate-300: #8491ac;
+  --ref-slate-200: #b9c4da;
+  --ref-slate-50: #f4f7fd;
+  --ref-blue-400: #7c97ff;
+  --ref-blue-300: #94acff;
+  --ref-blue-500: #6b86f0;
+  --ref-gold-400: #f5c451;
+  --ref-gold-300: #ffd978;
+  --ref-teal-400: #45dcc8;
+  --ref-green-400: #4ade80;
+  --ref-orange-400: #ffb454;
+  --ref-coral-400: #ff7e8a;
+  --ref-sky-300: #7dd3fc;
+
+  /* ------------------------------------------------------------------------
+     Layer 2 — Semantic: backgrounds and surfaces
+     ------------------------------------------------------------------------ */
+  --color-bg-canvas: var(--ref-ink-950);
+  --color-bg-surface: var(--ref-ink-900);
+  --color-bg-surface-raised: var(--ref-ink-800);
+  --color-bg-surface-hover: var(--ref-ink-700);
+  --color-bg-inset: var(--ref-ink-850);
+  --color-bg-overlay: rgba(2, 6, 14, 0.78);
+  --color-bg-hover: rgba(124, 151, 255, 0.08);
+  --color-bg-active: rgba(124, 151, 255, 0.14);
+  --color-bg-pressed: rgba(2, 6, 14, 0.4);
+
+  /* Semantic: text */
+  --color-text-primary: var(--ref-slate-50);
+  --color-text-secondary: var(--ref-slate-200);
+  --color-text-muted: var(--ref-slate-300);
+  --color-text-inverse: #071021;
+  --color-text-on-secondary: #1b1404;
+  --color-text-on-accent: #04201c;
+  --color-text-on-danger: #24070b;
+
+  /* Semantic: borders */
+  --color-border-subtle: #18233a;
+  --color-border-default: #22304a;
+  --color-border-strong: var(--ref-slate-500);
+  --color-border-hover: var(--ref-slate-400);
+
+  /* Semantic: brand */
+  --color-primary: var(--ref-blue-400);
+  --color-primary-hover: var(--ref-blue-300);
+  --color-primary-active: var(--ref-blue-500);
+  --color-on-primary: var(--color-text-inverse);
+  --color-primary-soft: rgba(124, 151, 255, 0.13);
+  --color-primary-border: rgba(124, 151, 255, 0.36);
+
+  --color-secondary: var(--ref-gold-400);
+  --color-secondary-hover: var(--ref-gold-300);
+  --color-on-secondary: var(--color-text-on-secondary);
+  --color-secondary-soft: rgba(245, 196, 81, 0.12);
+  --color-secondary-border: rgba(245, 196, 81, 0.36);
+
+  --color-accent: var(--ref-teal-400);
+  --color-on-accent: var(--color-text-on-accent);
+  --color-accent-soft: rgba(69, 220, 200, 0.12);
+  --color-accent-border: rgba(69, 220, 200, 0.34);
+
+  /* Semantic: status */
+  --color-success: var(--ref-green-400);
+  --color-success-soft: rgba(74, 222, 128, 0.12);
+  --color-success-border: rgba(74, 222, 128, 0.34);
+
+  --color-warning: var(--ref-orange-400);
+  --color-warning-soft: rgba(255, 180, 84, 0.12);
+  --color-warning-border: rgba(255, 180, 84, 0.36);
+
+  --color-danger: var(--ref-coral-400);
+  --color-danger-hover: #ff96a0;
+  --color-danger-solid: var(--ref-coral-400);
+  --color-danger-soft: rgba(255, 126, 138, 0.12);
+  --color-danger-border: rgba(255, 126, 138, 0.38);
+
+  --color-info: var(--ref-sky-300);
+  --color-info-soft: rgba(125, 211, 252, 0.12);
+  --color-info-border: rgba(125, 211, 252, 0.34);
+
+  /* Semantic: focus, selection and loading placeholders */
+  --color-focus: var(--ref-gold-400);
+  --color-selection-bg: rgba(124, 151, 255, 0.32);
+  --color-skeleton: var(--ref-ink-800);
+  --color-skeleton-highlight: rgba(244, 247, 253, 0.07);
+
+  /* ------------------------------------------------------------------------
+     Typography
+     ------------------------------------------------------------------------ */
+  --font-display:
+    'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', sans-serif;
+  --font-body:
+    'Instrument Sans Variable', 'Instrument Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Menlo, monospace;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --font-size-display-xl: clamp(2.75rem, 5.4vw, 4.5rem);
+  --font-size-display-lg: clamp(2.125rem, 4.2vw, 3.375rem);
+  --font-size-h1: clamp(1.875rem, 3vw, 2.5rem);
+  --font-size-h2: clamp(1.35rem, 2vw, 1.625rem);
+  --font-size-h3: 1.125rem;
+  --font-size-body-lg: 1.0625rem;
+  --font-size-body: 1rem;
+  --font-size-body-sm: 0.875rem;
+  --font-size-label: 0.75rem;
+  --font-size-caption: 0.75rem;
+  --font-size-numeric-md: 1.625rem;
+  --font-size-numeric-lg: 2.25rem;
+  --font-size-numeric-xl: clamp(2.5rem, 5vw, 3.75rem);
+
+  --line-height-tight: 1.04;
+  --line-height-heading: 1.15;
+  --line-height-ui: 1.35;
+  --line-height-body: 1.6;
+
+  --letter-spacing-display: -0.035em;
+  --letter-spacing-heading: -0.02em;
+  --letter-spacing-label: 0.1em;
+  --letter-spacing-numeric: -0.04em;
+
+  /* ------------------------------------------------------------------------
+     Spacing (4px base scale)
+     ------------------------------------------------------------------------ */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-14: 3.5rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* Layout and component dimensions */
+  --layout-content-default: 78rem;
+  --layout-content-wide: 88rem;
+  --layout-content-narrow: 46rem;
+  --layout-sidebar-width: 16.5rem;
+  --layout-header-height: 4.25rem;
+  --dimension-control-sm: 2.5rem;
+  --dimension-control-md: 2.75rem;
+  --dimension-control-lg: 3.25rem;
+  --dimension-icon-sm: 1rem;
+  --dimension-icon-md: 1.25rem;
+  --dimension-icon-lg: 1.5rem;
+
+  /* Radii */
+  --radius-xs: 0.375rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.375rem;
+  --radius-full: 999px;
+  --radius-control: var(--radius-md);
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(2, 6, 14, 0.35);
+  --shadow-sm: 0 4px 12px rgba(2, 6, 14, 0.28);
+  --shadow-md: 0 12px 32px rgba(2, 6, 14, 0.38);
+  --shadow-lg: 0 24px 64px rgba(2, 6, 14, 0.55);
+  --shadow-highlight: inset 0 1px 0 rgba(244, 247, 253, 0.05);
+
+  /* Motion */
+  --duration-instant: 80ms;
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-slow: 260ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* z-index scale */
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-drawer-backdrop: 200;
+  --z-drawer: 210;
+  --z-dropdown: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 410;
+  --z-toast: 500;
+  --z-tooltip: 600;
+  --z-skip-link: 700;
+
+  /* Breakpoints (reference values; media queries use the same literal pixel values)
+     mobile: < 768px | tablet: 768–1023px | laptop: 1024–1279px | desktop: >= 1280px */
+  --breakpoint-tablet: 768px;
+  --breakpoint-sidebar: 1024px;
+  --breakpoint-desktop: 1280px;
+}
