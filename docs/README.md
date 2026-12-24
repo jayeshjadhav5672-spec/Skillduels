@@ -6,6 +6,7 @@ This directory is the engineering source of truth for SkillDuels architecture, i
 
 - [System overview](architecture/overview.md) - components, ownership boundaries, data flows, non-functional requirements.
 - [Frontend architecture](architecture/frontend-architecture.md) - implemented structure, routing, state, API/socket integration, styling, accessibility and testing.
+- [Route guards, layouts and session interface](architecture/route-guards-and-session.md) - route map, Public/Authenticated/Admin layouts, access guards, return-path security and #7 session adapter boundary.
 - [Design system — "The Duel Ledger"](architecture/design-system.md) - design philosophy, color/contrast, typography, spacing, component conventions, gameplay UI specs and extension guide.
 - [Ownership and integration boundaries](architecture/ownership.md) - who owns what, review routing and decision rights.
 - [Architecture decision records](architecture/adr/README.md) - proposed and accepted decisions.

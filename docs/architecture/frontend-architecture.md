@@ -1,10 +1,10 @@
 # Frontend Architecture
 
-Status: **Accepted** for Phase 0 (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), 2026-12-24); updated for the Phase 1 design-system implementation (**UI-ARCH-001**). Backend contract details remain subject to owner approval in #2, #3 and #4.
+Status: **Accepted** for Phase 0 (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), 2026-12-24); updated for Phase 1 design-system (**UI-ARCH-001**) and routing/access guards (**FE-002**, stacked on UI-ARCH-001/PR #13). Backend contract details remain subject to owner approval in #2, #3 and #4.
 
-Owner: Shravan. This document covers the implemented and target architecture for the React + TypeScript frontend. As of UI-ARCH-001, the design system, responsive application shell, routing foundation, toast provider, living design-system reference and static gameplay preview are implemented. REST/socket integration, route guards, TanStack Query and product features remain planned in the issue sequence below.
+Owner: Shravan. This document covers the implemented and target architecture for the React + TypeScript frontend. As of FE-002, the design system, responsive layouts (Public / Authenticated / Admin), route guards, safe return-path handling, toast provider, living design-system reference and static gameplay preview are implemented. The real auth/session adapter (#7/#8), REST/socket integration, TanStack Query and product features remain planned in the issue sequence below.
 
-Design-system reference: [`design-system.md`](design-system.md).
+Design-system reference: [`design-system.md`](design-system.md). Route guards and session boundary: [`route-guards-and-session.md`](route-guards-and-session.md).
 Related decisions: [ADR-0001](adr/0001-monorepo-and-tech-stack.md), [ADR-0002](adr/0002-authoritative-match-state.md), [ADR-0003](adr/0003-frontend-application-architecture.md).
 
 ## 1. Goals
@@ -17,19 +17,19 @@ Related decisions: [ADR-0001](adr/0001-monorepo-and-tech-stack.md), [ADR-0002](a
 
 ## 2. Technology choices (ADR-0003)
 
-| Concern                              | Choice                                                                 | Status / notes                                                                                                                                                                                     |
-| ------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UI runtime                           | React 19.3 + TypeScript 6 strict + Vite 8.4                            | Implemented (Phase 0). Three variable fonts (Bricolage Grotesque, Instrument Sans, JetBrains Mono) are self-hosted through `@fontsource-variable/*`; no runtime Google Fonts request.              |
-| Routing                              | React Router 8.5                                                       | Implemented in UI-ARCH-001: `createBrowserRouter`, lazy page modules, route titles, error element, shell layout routes. Guards and authenticated/admin groups land in #6 once #2 defines sessions. |
-| Server state                         | TanStack Query                                                         | Planned for #7; no server data is fetched yet.                                                                                                                                                     |
-| Session / overlay / socket lifecycle | React Context + hooks                                                  | `ToastProvider`/`useToast` implemented. Query, Auth and Socket providers are added in #7 and Phase 3; no Redux/Zustand.                                                                            |
-| Styling                              | CSS Modules + design tokens (CSS custom properties)                    | Implemented in UI-ARCH-001 (`styles/tokens.css`, `styles/base.css`, colocated `*.module.css`). No CSS framework or CSS-in-JS dependency.                                                           |
-| Gameplay UI                          | Presentational components                                              | Implemented in UI-ARCH-001 under `features/gameplay/components`; assembled statically at `/play`. No Socket.IO client, timers, scoring or game engine.                                             |
-| Realtime transport                   | Socket.IO client                                                       | Planned in Phase 3 against Roshan's approved contract (#3), behind a single managed reference from the provider.                                                                                   |
-| Unit / component tests               | Vitest 5 + React Testing Library 16 + jest-dom + user-event (jsdom 29) | Implemented; 19 test files / 55 tests at UI-ARCH-001 (primitives, feedback, shell/routing, gameplay components, static preview).                                                                   |
-| Network mocking                      | MSW (Mock Service Worker)                                              | Planned for #7 API integration tests.                                                                                                                                                              |
-| End-to-end tests                     | Playwright (proposed)                                                  | Phase 4; two independent authenticated users for realtime flows.                                                                                                                                   |
-| Validation                           | Shared contract schemas/types where feasible                           | Client validation mirrors, never replaces, server validation. Contracts #2/#3 are pending.                                                                                                         |
+| Concern                              | Choice                                                                 | Status / notes                                                                                                                                                                                                                           |
+| ------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI runtime                           | React 19.3 + TypeScript 6 strict + Vite 8.4                            | Implemented (Phase 0). Three variable fonts (Bricolage Grotesque, Instrument Sans, JetBrains Mono) are self-hosted through `@fontsource-variable/*`; no runtime Google Fonts request.                                                    |
+| Routing                              | React Router 8.5                                                       | Implemented in UI-ARCH-001 + FE-002: `createBrowserRouter`, lazy route modules, Public/Authenticated/Admin layouts, auth/admin guards, safe `/login?next=` handling, route titles, root error boundary and global main focus management. |
+| Server state                         | TanStack Query                                                         | Planned for #7; no server data is fetched yet.                                                                                                                                                                                           |
+| Session / overlay / socket lifecycle | React Context + hooks                                                  | `ToastProvider`/`useToast` and `SessionProvider` with injectable `SessionAdapter` (FE-002) implemented. The real auth/session adapter is supplied by #7; Socket provider arrives in Phase 3. No Redux/Zustand.                           |
+| Styling                              | CSS Modules + design tokens (CSS custom properties)                    | Implemented in UI-ARCH-001 (`styles/tokens.css`, `styles/base.css`, colocated `*.module.css`). No CSS framework or CSS-in-JS dependency.                                                                                                 |
+| Gameplay UI                          | Presentational components                                              | Implemented in UI-ARCH-001 under `features/gameplay/components`; assembled statically at `/play`. No Socket.IO client, timers, scoring or game engine.                                                                                   |
+| Realtime transport                   | Socket.IO client                                                       | Planned in Phase 3 against Roshan's approved contract (#3), behind a single managed reference from the provider.                                                                                                                         |
+| Unit / component tests               | Vitest 5 + React Testing Library 16 + jest-dom + user-event (jsdom 29) | Implemented; 22 test files / 106 tests at FE-002 (primitives, feedback, layouts/guards/routing, gameplay components, static preview).                                                                                                    |
+| Network mocking                      | MSW (Mock Service Worker)                                              | Planned for #7 API integration tests.                                                                                                                                                                                                    |
+| End-to-end tests                     | Playwright (proposed)                                                  | Phase 4; two independent authenticated users for realtime flows.                                                                                                                                                                         |
+| Validation                           | Shared contract schemas/types where feasible                           | Client validation mirrors, never replaces, server validation. Contracts #2/#3 are pending.                                                                                                                                               |
 
 ## 3. Current folder structure
 
@@ -38,27 +38,31 @@ Implemented in `apps/web/src/` (folders are created only when there is a real im
 ```text
 apps/web/src/
 ├─ app/
-│  ├─ App.tsx                  # AppProviders + RouterProvider
-│  ├─ AppShell.tsx             # Skip link, sidebar/header/main shell, title + focus management
+│  ├─ App.tsx                  # AppProviders + RouterProvider (optional sessionAdapter prop)
 │  ├─ RouteFallback.tsx        # Suspense fallback for lazy pages
-│  ├─ navigation.ts            # Typed sidebar navigation groups
-│  ├─ providers/AppProviders.tsx   # ToastProvider now; Query/Auth/Socket later
-│  └─ router/routes.tsx        # Lazy route tree, handle titles, errorElement
+│  ├─ navigation.ts            # Public / authenticated / admin nav groups
+│  ├─ guards/                  # AuthenticationGuard, AdminGuard
+│  ├─ hooks/useRouteTitle.ts   # Route-handle document titles + title formatting
+│  ├─ layouts/                 # PublicLayout, AuthenticatedLayout, AdminLayout, ConsoleLayout
+│  ├─ states/                  # AccessStateScreen, session unavailable/forbidden/unknown screens
+│  ├─ providers/AppProviders.tsx   # ToastProvider + SessionProvider (injectable SessionAdapter)
+│  └─ router/                  # RootRoute, routes.tsx (lazy groups), returnPath.ts
 ├─ components/
 │  ├─ ui/                      # Icon, Button, ButtonLink, IconButton, Input, Card, Badge, Avatar, Modal, Dropdown, Tabs, ProgressBar, PageContainer (+ CSS Modules + tests)
 │  ├─ feedback/                # Alert, Spinner, Skeleton, EmptyState, ErrorState, ToastProvider/useToast (+ CSS + tests)
-│  └─ layout/                  # BrandMark, SidebarNav, ShellHeader, MobileNavDrawer, ProfilePreview (+ CSS Modules)
+│  └─ layout/                  # BrandMark, SidebarNav, ShellHeader, MobileNavDrawer, ProfilePreview, AccountMenu (+ CSS Modules)
 ├─ features/
+│  ├─ auth/session/            # Session types, context, SessionProvider, useSession, unconfigured adapter
 │  ├─ design-system/           # FoundationsPanel, ComponentsPanel, FeedbackPanel (living reference)
 │  └─ gameplay/
 │     ├─ components/           # PlayerScoreCard, OpponentStatus, CountdownTimer, QuestionCard, AnswerOption, MatchStatusIndicator, ConnectionStatus, MatchResultCard
 │     └─ preview/              # DuelPreview static assembly + tests
 ├─ hooks/useFocusTrap.ts       # Drawer focus trap, Escape close, scroll lock, focus restore
-├─ pages/                      # OverviewPage, PlayPage, LeaderboardPage, ProfilePage, DesignSystemPage, NotFoundPage, RouteErrorPage (+ CSS)
+├─ pages/                      # Overview, Play, Leaderboard, Profile, DesignSystem, Login, NotFound, RouteError + admin/* placeholders (+ CSS)
 ├─ styles/
 │  ├─ tokens.css               # Primitive + semantic design tokens (single source of truth)
 │  └─ base.css                 # Reset, document defaults, focus ring, skip link, reduced motion
-├─ test/setup.ts               # jest-dom, RTL cleanup, async timeout, test utilities
+├─ test/                       # setup.ts, TestSessionProvider, testSessionAdapter, renderTestApp
 ├─ utils/cx.ts                 # Conditional class-name helper
 └─ main.tsx                    # Font imports, global CSS, React root
 ```
@@ -78,44 +82,39 @@ Rules:
 - Do not create empty folders to mirror a diagram; add each folder with real code.
 - The `@/` path alias maps to `apps/web/src/`.
 
-## 4. Routing, shell and layouts
+## 4. Routing, layouts and access guards
 
-### Implemented in UI-ARCH-001
+Full route map, guard tables, session interface and return-path rules: [`route-guards-and-session.md`](route-guards-and-session.md).
 
-- **Router:** `createBrowserRouter` + `RouterProvider` in `app/App.tsx`; route tree in `app/router/routes.tsx` wrapped by `AppShell`.
-- **Routes (placeholders contain no business logic):**
-  - `/` — Overview (foundation narrative, design pillars, static scoreboard teaser).
-  - `/play` — static duel interface preview built from gameplay components (sample data, labeled "Preview data").
-  - `/leaderboard`, `/profile` — accessible placeholder pages explaining what arrives with Phase 2 and the approved REST contract.
-  - `/design` — living design-system reference (Foundations, Components, Feedback tabs).
-  - `*` — not-found page with recovery links; route-level error element with reload + overview actions.
-- **Code splitting:** every page is a `React.lazy` module; `AppShell` wraps `<Outlet />` in `Suspense` with `RouteFallback` (`Spinner` with a status label).
-- **Layout (`AppShell`):**
-  - Skip link to `#main-content`.
-  - Desktop/laptop (≥ 1024px): persistent left sidebar (`SidebarNav`) with brand, typed nav groups, active gold marker and build-status card.
-  - Tablet/mobile (< 1024px): sticky header with menu button + brand; opening navigation renders `MobileNavDrawer` via portal with `role="dialog"`, focus trap, Escape/backdrop/nav-click dismissal, scroll lock and focus restoration.
-  - Header on desktop shows section context, "Foundation preview" badge and compact `ProfilePreview`; on tablet shows brand + compact profile; on small mobile the profile area lives in the drawer.
-- **Titles & focus:** route `handle.title` drives `document.title` (`Overview` → "SkillDuels — Competitive learning arena"; others → "<Title> · SkillDuels"). On client-side pathname change (not initial load) focus moves to `<main id="main-content" tabIndex={-1}>`. `NavLink` marks the current page with `aria-current="page"`.
-- **Toast region:** `ToastProvider` wraps the router in `AppProviders`; notifications render in a fixed viewport outside page flow.
+### Implemented in UI-ARCH-001 + FE-002
 
-### Planned in #6 and later
+- **Router:** `createBrowserRouter` + `RouterProvider` in `app/App.tsx`; root error boundary + focus manager in `app/router/RootRoute.tsx`; route groups in `app/router/routes.tsx`.
+- **Public routes (`PublicLayout`):** `/` (Overview), `/play` (static duel preview), `/leaderboard` (placeholder), `/design` (living design-system reference), `/login` (authentication placeholder — no form/token logic yet), `*` (accessible not-found). Header navigation is public + session-aware CTA; footer provides recovery/explore links.
+- **Authenticated player routes (`AuthenticationGuard` → `AuthenticatedLayout`):** `/profile` (session principal shown; profile data arrives with #7/#11). Unauthenticated visitors replace-redirect to `/login?next=<safe encoded path>`; `unavailable` shows a recoverable session error; loading shows an accessible status screen.
+- **Admin routes (`AdminGuard` → `AdminLayout`):** `/admin`, `/admin/users`, `/admin/content` placeholders. Only `adminAccess === 'confirmed'` mounts the dedicated admin navigation; `denied` shows forbidden; `unknown` fails closed with a recoverable verification error; anonymous redirects to login preserving the destination.
+- **Layouts:** `PublicLayout` (top header/footer + mobile drawer), `ConsoleLayout` (shared skip link/sidebar/header/main/mobile drawer), `AuthenticatedLayout` (player nav, session profile preview, account menu/logout), `AdminLayout` (dedicated admin nav, admin context, confirmed badge). `ProfilePreview` and `AccountMenu` are driven only by injected session data.
+- **Session boundary:** `SessionProvider` consumes an injected `SessionAdapter` (loading / unauthenticated / authenticated + server-confirmed `adminAccess` / unavailable; `logout` and `retry`). Production currently uses an honest unconfigured adapter that reports `unavailable`; issue #7 supplies the real adapter. No tokens, refresh logic or backend response schemas enter guards/layouts.
+- **Safe return paths:** only same-origin absolute internal paths with query/hash are accepted; external/protocol-relative/`javascript:`/backslash/malformed/overlong/login-loop destinations are rejected. Authenticated `/login?next=...` resolves safely to a non-login path.
+- **Code splitting:** every page module (including admin and login placeholders) is a `React.lazy` module; layouts render `RouteFallback` inside `Suspense`.
+- **Titles & focus:** `useRouteTitle` derives `document.title` from route handles; `RootRoute` moves focus to `<main id="main-content" tabIndex={-1}>` after client-side pathname transitions (not initial load), including cross-layout navigation/redirects. `NavLink` sets `aria-current="page"`.
+- **Overlays/toasts:** `ToastProvider` wraps the router in `AppProviders`; mobile drawers reuse `useFocusTrap` (Escape/backdrop/nav close, scroll lock, focus restoration).
 
-- Public, authenticated and admin route groups plus guards once the REST contract (#2) defines session shape, token lifecycle and roles.
-- Unauthenticated users redirect to login with a safe return path; non-admin users see a forbidden state; backend authorization remains authoritative.
-- Final `PublicLayout`, `AuthenticatedLayout` and `AdminLayout` variants as landing/auth/dashboard/admin screens are implemented.
-- Sidebar navigation items for admin/dashboard are added only when those routes have real content.
+### Planned in later issues
+
+- Real login/register/onboarding forms and API integration (#7/#8) replacing the `/login` placeholder and unconfigured session adapter.
+- Product pages for profile stats, leaderboards, dashboard and admin content/user management against approved contracts (Phase 2 / SD-109).
 
 ## 5. State management
 
 Current state (UI-ARCH-001): local component state, route location, the toast context and drawer/modal focus state only. No server data, authentication or socket state exists yet. Target approach:
 
-| State type                                                    | Approach                                                                                                                                                                     |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server data (profiles, categories, leaderboards, admin lists) | TanStack Query with a query-key factory; explicit stale times; invalidation after mutations.                                                                                 |
-| Auth/session                                                  | Small `AuthProvider` exposing `user`, `status`, `login`, `register`, `logout`; tokens handled exactly as agreed in the REST contract (#2) and never exposed in logs or URLs. |
-| Live match                                                    | Feature reducer/state machine fed by server-authoritative socket events (`connecting`, `waiting`, `in_progress`, `reconnecting`, `completed`, `error`).                      |
-| Local UI state                                                | Component state; lift only when shared.                                                                                                                                      |
-| Forms                                                         | Controlled forms or small typed form hooks; server field errors mapped to fields; passwords kept only as long as needed.                                                     |
+| State type                                                    | Approach                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server data (profiles, categories, leaderboards, admin lists) | TanStack Query with a query-key factory; explicit stale times; invalidation after mutations.                                                                                                                                                                                                                               |
+| Auth/session                                                  | `SessionProvider` exposes `{ state, logout, retry }` over an injected `SessionAdapter` (FE-002). Issue #7 supplies the real adapter and maps approved auth contract data into `SessionPrincipal`/`adminAccess`; tokens never enter guards/layouts or URLs. See [route-guards-and-session.md](route-guards-and-session.md). |
+| Live match                                                    | Feature reducer/state machine fed by server-authoritative socket events (`connecting`, `waiting`, `in_progress`, `reconnecting`, `completed`, `error`).                                                                                                                                                                    |
+| Local UI state                                                | Component state; lift only when shared.                                                                                                                                                                                                                                                                                    |
+| Forms                                                         | Controlled forms or small typed form hooks; server field errors mapped to fields; passwords kept only as long as needed.                                                                                                                                                                                                   |
 
 Do not copy query data into a global store. Logout clears query caches and disconnects authenticated sockets.
 
@@ -244,7 +243,7 @@ Implemented in UI-ARCH-001; the complete specification (palette, contrast pairs,
 | End-to-end                 | Playwright (Phase 4)                                                          | Register/login, category selection, two-user match, live score, reconnect, results, progression and leaderboard updates. |
 | Accessibility/responsive   | Automated checks + manual keyboard/contrast/viewport review                   | WCAG AA target, desktop/laptop/tablet and mobile-friendly widths.                                                        |
 
-Current automated gate (UI-ARCH-001): `npm run check` (format check, ESLint with zero warnings, `tsc -b`, **19 test files / 55 tests**, production build) executed in CI job `Web quality gates`. Vitest runs with bounded workers (`maxWorkers: 4`) and 4s async-query timeout so jsdom suites remain deterministic on small runners.
+Current automated gate (FE-002 branch): `npm run check` (format check, ESLint with zero warnings, `tsc -b`, **22 test files / 106 tests**, production build) executed locally; UI-ARCH-001/Phase 0 run in CI job `Web quality gates` once a PR targets `main`. Vitest runs with bounded workers (`maxWorkers: 4`) and 4s async-query timeout so jsdom suites remain deterministic on small runners. FE-002 adds guard, return-path, layout/logout, mobile drawer and route-error-boundary coverage using `TestSessionProvider`.
 
 ## 12. Environment configuration
 
@@ -263,10 +262,10 @@ Rules:
 
 1. **Phase 0 (complete, PR #9):** workspace tooling, scaffold, CI gate, architecture and contract governance.
 2. **Phase 1 (in progress):**
-   - **UI-ARCH-001 (this task):** design tokens, fonts, 17 reusable primitives (all 15 required components plus `IconButton` and `Alert`), app shell with responsive navigation, app router with lazy placeholders, living `/design` reference, presentational gameplay components + `/play` static preview, component/shell tests and documentation. Closes issue #5 and establishes the shell portion of #6.
-   - **#6 remainder:** route guards, authenticated/admin route groups once #2 is approved.
-   - **#7 (blocked by #2):** API client, TanStack Query, MSW, auth/session services.
-   - **#8 (blocked by #2/#7):** registration/login/onboarding wired to the approved auth API.
+   - **UI-ARCH-001:** design tokens, fonts, 17 reusable primitives (all 15 required components plus `IconButton` and `Alert`), app shell with responsive navigation, app router with lazy placeholders, living `/design` reference, presentational gameplay components + `/play` static preview, component/shell tests and documentation. Closes issue #5 and establishes the shell portion of #6.
+   - **FE-002 / #6 routing, layouts and access guards:** Public/Authenticated/Admin layouts, `AuthenticationGuard`/`AdminGuard`, safe return-path validation, route-level loading/forbidden/not-found/error states, injectable session interface + deterministic test provider, login/admin placeholders, accessibility/focus/mobile navigation and tests. Implemented on a branch stacked on PR #13; real session adapter and login UI remain #7/#8.
+   - **#7 (blocked by #2):** API client, TanStack Query, MSW, real `SessionAdapter`/session services (replaces the unconfigured placeholder).
+   - **#8 (blocked by #2/#7):** registration/login/onboarding wired to the approved auth API (replaces the `/login` placeholder).
    - **#10/#11 (Prashik) and #3/#4/#12 (Roshan):** backend scaffold, auth APIs and gameplay contracts/implementation in parallel.
 3. **Phase 2:** dashboard, profile, categories, leaderboards, achievements, admin UI against approved APIs.
 4. **Phase 3:** Socket.IO client/state layer, matchmaking, live duel wiring, official results and progression refresh.

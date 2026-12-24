@@ -238,17 +238,22 @@ Motion is limited to state feedback and short entrances (≤ 260ms). No looping/
 | `ErrorState`                 | `role="alert"`, alert icon tile, title, recovery description, optional retry (`onRetry`) and secondary action, optional reference ID.                                                                                                                         |
 | `ToastProvider` / `useToast` | Context-managed queue (max 4 visible), tones `info/success/warning/danger`, optional description, 5s default auto-dismiss (0 = persistent), dismiss button, bottom-right fixed region, `role="status"`/`role="alert"`, focus stays on the triggering control. |
 
-### 6.3 Layout components (`src/components/layout`)
+### 6.3 Layout components (`src/components/layout` + `src/app/layouts`)
 
-| Component         | Responsibility                                                                                                                      |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `BrandMark`       | Router link home with split-bracket SVG mark, "SkillDuels" wordmark and tagline.                                                    |
-| `SidebarNav`      | Brand, "Compete"/"System" nav groups, active marker (gold ledger tick), optional profile block and build-status card.               |
-| `ShellHeader`     | Sticky header with mobile menu trigger, brand on mobile/tablet, context label on desktop, status badge and compact profile preview. |
-| `MobileNavDrawer` | Portal drawer with backdrop, focus trap via `useFocusTrap`, Escape/backdrop/nav close, focus restoration, profile block.            |
-| `ProfilePreview`  | Static placeholder for the future authenticated player area — explicitly labeled "Preview"/"Shell"; no fake session.                |
+| Component             | Responsibility                                                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BrandMark`           | Router link home with split-bracket SVG mark, "SkillDuels" wordmark and tagline.                                                                     |
+| `SidebarNav`          | Typed nav groups with active gold ledger marker and optional footer slot. Reused by the player/admin console shells and mobile drawer.               |
+| `ShellHeader`         | Sticky header with mobile menu trigger, mobile brand, context eyebrow/title, optional status badge and header user area (account menu).              |
+| `MobileNavDrawer`     | Portal drawer with backdrop, focus trap via `useFocusTrap`, Escape/backdrop/nav close, focus restoration and optional footer content.                |
+| `ProfilePreview`      | Session-driven player summary (real `principal` name/avatar from the injected session adapter); never fabricates an identity.                        |
+| `AccountMenu`         | Accessible dropdown for authenticated sessions: profile link, admin entry only when server-confirmed, and logout delegated to the session interface. |
+| `PublicLayout`        | Public top navigation, responsive header/mobile drawer, main landmark and accessible footer for public/unauthenticated routes.                       |
+| `ConsoleLayout`       | Shared responsive console shell (skip link, sticky sidebar, header, main, Suspense fallback, mobile drawer) composed by the player/admin layouts.    |
+| `AuthenticatedLayout` | Signed-in player workspace with session profile, account menu/logout and player navigation.                                                          |
+| `AdminLayout`         | Restricted administration console with dedicated admin navigation and server-confirmed admin context; only mounted after `AdminGuard` approval.      |
 
-`useFocusTrap` (`src/hooks/useFocusTrap.ts`) is shared by the drawer; Modal keeps its own equivalent trap because it focuses the dialog panel and supports `initialFocusRef`.
+`useFocusTrap` (`src/hooks/useFocusTrap.ts`) is shared by the drawer; Modal keeps its own equivalent trap because it focuses the dialog panel and supports `initialFocusRef`. See [route guards and session interface](route-guards-and-session.md) for route groups, guard states and the #7 adapter boundary.
 
 ## 7. Gameplay interface specification
 
@@ -322,8 +327,8 @@ Future screens compose the same primitives around Roshan's contract (#3); the UI
 ## 9. Testing and verification
 
 - **Unit/component tests:** colocated Vitest + React Testing Library suites cover every primitive's visible behavior, roles, keyboard paths and edge states; gameplay components and the static preview are covered separately.
-- **Router/shell tests:** overview rendering, document title, route focus, skip link, current nav state, drawer focus/escape/navigation, lazy routes, not-found page, design-system tab/modal/toast integration.
-- **Current evidence:** 19 test files / 55 tests passing (`npm run test`), strict TypeScript, ESLint zero warnings, production build (`npm run build`). Browser visual QA (Chrome DevTools device emulation, zero console errors, zero horizontal overflow at 390px / 768px / 1440px) is captured in [`docs/project-management/evidence/ui-arch-001/`](../project-management/evidence/ui-arch-001/) and the UI-ARCH-001 pull request:
+- **Router/shell tests:** overview rendering, document title, route focus, skip link, current nav state, drawer focus/escape/navigation, lazy routes, not-found page, design-system tab/modal/toast integration; FE-002 adds auth/admin guard, safe return-path, layout/logout and route-error-boundary suites.
+- **Current evidence (FE-002 branch):** 22 test files / 106 tests passing (`npm run test`), strict TypeScript, ESLint zero warnings, production build (`npm run build`). FE-002 browser QA (Chrome DevTools Protocol, 41/41 checks, zero console errors, zero horizontal overflow at 1440×1000 desktop and 390×844 mobile) is captured in [`docs/project-management/evidence/fe-002/`](../project-management/evidence/fe-002/) with screenshots for public, login placeholder, player, admin, forbidden and loading states. UI-ARCH-001 browser evidence (Chrome DevTools device emulation, zero console errors, zero horizontal overflow at 390px / 768px / 1440px) is captured in [`docs/project-management/evidence/ui-arch-001/`](../project-management/evidence/ui-arch-001/) and the UI-ARCH-001 pull request:
   - `overview-desktop.png`, `overview-tablet.png`, `overview-mobile.png`, `navigation-drawer-mobile.png`
   - `design-tokens-desktop.png`, `design-components-desktop.png`, `design-feedback-desktop.png`, `design-modal-desktop.png`
   - `duel-preview-desktop.png`, `duel-states-desktop.png`, `duel-results-desktop.png`, `duel-preview-mobile.png`
@@ -335,17 +340,17 @@ Future screens compose the same primitives around Roshan's contract (#3); the UI
 2. **New visual need:** first look for an existing primitive or token. If a new token is required, add it to `tokens.css` with semantic naming and a verified contrast entry here.
 3. **New icon:** add a 24×24 stroke glyph to `ICON_GLYPHS` in `components/ui/Icon.tsx` with a semantic name; keep `aria-hidden` unless standalone meaning is needed.
 4. **Overlays:** reuse `Modal`/`Dropdown`; do not hand-roll focus traps. For new dialog-like surfaces, reuse `useFocusTrap`.
-5. **Providers:** add TanStack Query, Auth and Socket providers in `app/providers/AppProviders.tsx` in issues #7 and Phase 3. Keep providers split so high-frequency match state does not re-render the shell.
-6. **Routing & guards:** add authenticated/admin route groups and guards in `app/router/routes.tsx` once issue #2 defines the session contract; follow the `/login?next=` return-path pattern planned in #6.
+5. **Providers:** `SessionProvider` (FE-002) accepts an injected `SessionAdapter` in `app/providers/AppProviders.tsx`; issue #7 supplies the real adapter and TanStack Query provider, and Phase 3 adds the Socket provider. Keep providers split so high-frequency match state does not re-render the shell.
+6. **Routing & guards:** route groups, `AuthenticationGuard`, `AdminGuard` and safe `/login?next=` handling are implemented in `app/router/routes.tsx` and `app/guards/` (FE-002). Extend guard tests with `TestSessionProvider` and keep the session adapter boundary documented in [route-guards-and-session.md](route-guards-and-session.md).
 7. **Services:** create `services/` and `lib/` when #7 introduces the centralized API client; no component should call `fetch` or create sockets directly.
 8. **Light theme:** add semantic overrides under `[data-theme='light']`, verify contrast pairs, and extend gallery/QA evidence; keep dark as default until product approves theme switching.
 9. **Storybook:** intentionally not added in this task to avoid extra tooling; `/design` is the living reference. Revisit only if component count and team workflow justify it.
 10. **Do not:** introduce Tailwind/CSS-in-JS alongside CSS Modules, duplicate button/input/modal implementations, hardcode hex values, or couple presentational gameplay components to sockets/timers.
 
-## 11. Known limitations (intentional for UI-ARCH-001)
+## 11. Known limitations (after UI-ARCH-001 + FE-002)
 
-- No authentication, session state, API calls, Socket.IO client, timers, scoring or XP calculations are implemented. `/leaderboard` and `/profile` are accessible placeholder pages; `/play` is a static preview; `/design` is the component gallery.
-- Protected/admin route guards remain in issue #6 after the auth contract (#2) is approved; only the shell/routing foundation is established here.
-- `ProfilePreview` uses static placeholder identity and is clearly labeled as preview data.
+- No real authentication, API calls, Socket.IO client, timers, scoring or XP calculations are implemented yet. `/leaderboard`, `/profile`, `/login` and `/admin*` remain explicit placeholders; `/play` is a static preview; `/design` is the component gallery.
+- Route layouts and access guards are implemented (FE-002), but production uses an honest `unconfigured` session adapter until issue #7 supplies the real session adapter; session state never comes from fake users or local role flags.
+- `ProfilePreview` is session-driven and renders the real principal from the injected adapter; it shows nothing invented when no authenticated session exists.
 - Tabs support horizontal orientation only; theme switching is not implemented yet; no Storybook or virtualization layer was added.
 - Gameplay components consume static props; wiring them to Roshan's contract (#3) happens in Phase 3 and must preserve the invariants above.
