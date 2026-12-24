@@ -1,54 +1,114 @@
 import { lazy } from 'react'
 import type { RouteObject } from 'react-router'
-import { AppShell } from '@/app/AppShell'
+import { AdminLayout } from '@/app/layouts/AdminLayout'
+import { AuthenticatedLayout } from '@/app/layouts/AuthenticatedLayout'
+import { PublicLayout } from '@/app/layouts/PublicLayout'
+import { AdminGuard } from '@/app/guards/AdminGuard'
+import { AuthenticationGuard } from '@/app/guards/AuthenticationGuard'
+import { RootRoute } from './RootRoute'
 import RouteErrorPage from '@/pages/RouteErrorPage'
 
 const OverviewPage = lazy(() => import('@/pages/OverviewPage'))
 const PlayPage = lazy(() => import('@/pages/PlayPage'))
 const LeaderboardPage = lazy(() => import('@/pages/LeaderboardPage'))
-const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
 const DesignSystemPage = lazy(() => import('@/pages/DesignSystemPage'))
+const LoginPage = lazy(() => import('@/pages/LoginPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
+const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
+const AdminOverviewPage = lazy(() => import('@/pages/admin/AdminOverviewPage'))
+const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'))
+const AdminContentPage = lazy(() => import('@/pages/admin/AdminContentPage'))
 
 /**
- * Route tree for the Phase 1 application shell.
- * Guards and authenticated/admin route groups are added in issue #6 once the
- * session contract (#2) exists. Placeholder pages contain no business logic.
+ * Application route tree for issue #6.
+ *
+ * Public group: /, /play, /leaderboard, /design, /login, * (not-found).
+ * Authenticated player group (AuthenticationGuard -> AuthenticatedLayout): /profile.
+ * Admin group (AdminGuard -> AdminLayout): /admin, /admin/users, /admin/content.
+ *
+ * All page modules are lazy-loaded; layouts, guards and root error boundary are
+ * synchronously available so loading/redirect states render immediately.
  */
 export const appRoutes: RouteObject[] = [
   {
-    element: <AppShell />,
+    element: <RootRoute />,
     errorElement: <RouteErrorPage />,
     children: [
       {
-        index: true,
-        element: <OverviewPage />,
-        handle: { title: 'Overview' },
+        element: <PublicLayout />,
+        children: [
+          {
+            index: true,
+            element: <OverviewPage />,
+            handle: { title: 'Overview' },
+          },
+          {
+            path: 'play',
+            element: <PlayPage />,
+            handle: { title: 'Play a duel' },
+          },
+          {
+            path: 'leaderboard',
+            element: <LeaderboardPage />,
+            handle: { title: 'Leaderboards' },
+          },
+          {
+            path: 'design',
+            element: <DesignSystemPage />,
+            handle: { title: 'Design system' },
+          },
+          {
+            path: 'login',
+            element: <LoginPage />,
+            handle: { title: 'Sign in' },
+          },
+          {
+            path: '*',
+            element: <NotFoundPage />,
+            handle: { title: 'Page not found' },
+          },
+        ],
       },
       {
-        path: 'play',
-        element: <PlayPage />,
-        handle: { title: 'Play a duel' },
+        element: <AuthenticationGuard />,
+        children: [
+          {
+            element: <AuthenticatedLayout />,
+            children: [
+              {
+                path: 'profile',
+                element: <ProfilePage />,
+                handle: { title: 'Profile' },
+              },
+            ],
+          },
+        ],
       },
       {
-        path: 'leaderboard',
-        element: <LeaderboardPage />,
-        handle: { title: 'Leaderboards' },
-      },
-      {
-        path: 'profile',
-        element: <ProfilePage />,
-        handle: { title: 'Profile' },
-      },
-      {
-        path: 'design',
-        element: <DesignSystemPage />,
-        handle: { title: 'Design system' },
-      },
-      {
-        path: '*',
-        element: <NotFoundPage />,
-        handle: { title: 'Page not found' },
+        path: 'admin',
+        element: <AdminGuard />,
+        children: [
+          {
+            element: <AdminLayout />,
+            children: [
+              {
+                index: true,
+                element: <AdminOverviewPage />,
+                handle: { title: 'Admin overview' },
+              },
+              {
+                path: 'users',
+                element: <AdminUsersPage />,
+                handle: { title: 'Users' },
+              },
+              {
+                path: 'content',
+                element: <AdminContentPage />,
+                handle: { title: 'Content' },
+              },
+            ],
+          },
+        ],
       },
     ],
   },

@@ -1,24 +1,27 @@
+import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
-import { NAV_GROUPS } from '@/app/navigation'
-import { Badge } from '@/components/ui/Badge'
+import { AUTHENTICATED_NAV_GROUPS, type NavGroupDefinition } from '@/app/navigation'
 import { Icon } from '@/components/ui/Icon'
 import { cx } from '@/utils/cx'
 import { BrandMark } from './BrandMark'
-import { ProfilePreview } from './ProfilePreview'
 import styles from './SidebarNav.module.css'
 
 export interface SidebarNavProps {
+  groups?: NavGroupDefinition[]
   showBrand?: boolean
-  showProfile?: boolean
   onNavigate?: () => void
   className?: string
+  footer?: ReactNode
+  navLabel?: string
 }
 
 export function SidebarNav({
+  groups = AUTHENTICATED_NAV_GROUPS,
   showBrand = true,
-  showProfile = false,
   onNavigate,
   className,
+  footer,
+  navLabel = 'Primary',
 }: SidebarNavProps) {
   return (
     <div className={cx(styles.root, className)}>
@@ -28,8 +31,8 @@ export function SidebarNav({
         </div>
       ) : null}
 
-      <nav aria-label="Primary" className={styles.nav}>
-        {NAV_GROUPS.map((group) => (
+      <nav aria-label={navLabel} className={styles.nav}>
+        {groups.map((group) => (
           <div key={group.id} className={styles.group}>
             <p className={styles.groupLabel}>{group.label}</p>
             <ul role="list" className={styles.list}>
@@ -51,24 +54,7 @@ export function SidebarNav({
         ))}
       </nav>
 
-      <div className={styles.footer}>
-        {showProfile ? (
-          <div className={styles.profileBlock}>
-            <ProfilePreview />
-            <p className={styles.profileNote}>Sign-in and player identity arrive with WEB-001.</p>
-          </div>
-        ) : null}
-        <div className={styles.buildCard}>
-          <div className={styles.buildTop}>
-            <span className={styles.buildLabel}>Build status</span>
-            <Badge tone="primary" size="sm">
-              Phase 1
-            </Badge>
-          </div>
-          <p className={styles.buildTitle}>Design system v1</p>
-          <p className={styles.buildText}>Static shell preview. No live match or account data.</p>
-        </div>
-      </div>
+      {footer ? <div className={styles.footer}>{footer}</div> : null}
     </div>
   )
 }
