@@ -1,0 +1,124 @@
+.root {
+  --timer-color: var(--color-primary);
+
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ringWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+}
+
+.ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.track {
+  fill: none;
+  stroke: var(--color-bg-inset);
+  stroke-width: 7;
+}
+
+.progress {
+  fill: none;
+  stroke: var(--timer-color);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset var(--duration-slow) linear,
+    stroke var(--duration-fast) var(--ease-standard);
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.seconds {
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-numeric-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-numeric);
+}
+
+.unit {
+  margin-top: 0.1875rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.label {
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sm .ringWrap {
+  width: 4rem;
+  height: 4rem;
+}
+
+.sm .seconds {
+  font-size: 1.25rem;
+}
+
+.md .ringWrap {
+  width: 5.5rem;
+  height: 5.5rem;
+}
+
+.lg .ringWrap {
+  width: 7rem;
+  height: 7rem;
+}
+
+.lg .seconds {
+  font-size: var(--font-size-numeric-lg);
+}
+
+.warning {
+  --timer-color: var(--color-secondary);
+}
+
+.urgent {
+  --timer-color: var(--color-danger);
+}
+
+.expired {
+  --timer-color: var(--color-text-muted);
+}
+
+.expired .seconds {
+  color: var(--color-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    transition: none;
+  }
+}
