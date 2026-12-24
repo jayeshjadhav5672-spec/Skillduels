@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
+import { Alert } from '@/components/feedback/Alert'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Skeleton } from '@/components/feedback/Skeleton'
@@ -108,6 +109,55 @@ export function FeedbackPanel() {
             }
           />
         </div>
+      </section>
+
+      <section aria-labelledby="feedback-alerts-heading" className={shared.group}>
+        <div className={shared.groupHeader}>
+          <p className={shared.eyebrow}>Inline feedback</p>
+          <h2 id="feedback-alerts-heading" className={shared.title}>
+            Alert banners
+          </h2>
+          <p className={shared.description}>
+            Alerts stay in the flow next to the content they describe. Info and success announce
+            politely; warning and danger announce assertively and never rely on color alone.
+          </p>
+        </div>
+        <div className={shared.grid2}>
+          <Alert tone="info" title="Match snapshot refreshed">
+            The latest authoritative board was restored after reconnecting.
+          </Alert>
+          <Alert tone="success" title="Answer locked">
+            Your response was accepted by the server.
+          </Alert>
+          <Alert tone="warning" title="Reconnecting to the duel">
+            Answers are paused until the authoritative snapshot returns.
+          </Alert>
+          <Alert
+            tone="danger"
+            title="Could not save your answer"
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  toast({
+                    title: 'Retry requested',
+                    description: 'In production this retries with the same idempotency key.',
+                    tone: 'warning',
+                  })
+                }
+              >
+                Try again
+              </Button>
+            }
+          >
+            Check your connection and send the answer again.
+          </Alert>
+        </div>
+        <p className={shared.note}>
+          Static examples only — match states are driven by Roshan&apos;s approved Socket.IO
+          contract in Phase 3.
+        </p>
       </section>
 
       <section aria-labelledby="feedback-toast-heading" className={shared.group}>

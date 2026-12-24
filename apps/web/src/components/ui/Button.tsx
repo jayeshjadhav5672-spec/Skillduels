@@ -10,6 +10,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   isLoading?: boolean
   disabled?: boolean
   fullWidth?: boolean
+  iconOnly?: boolean
   leftIcon?: ReactNode
   rightIcon?: ReactNode
 }
@@ -21,6 +22,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     isLoading = false,
     disabled = false,
     fullWidth = false,
+    iconOnly = false,
     leftIcon,
     rightIcon,
     type = 'button',
@@ -38,7 +40,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {...rest}
       ref={ref}
       type={type}
-      className={buttonClassName({ variant, size, fullWidth }, className)}
+      className={buttonClassName({ variant, size, fullWidth, iconOnly }, className)}
       disabled={isDisabled}
       aria-busy={isLoading ? true : undefined}
     >
