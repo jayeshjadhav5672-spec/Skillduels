@@ -1,4 +1,4 @@
-﻿# GitHub Workflow Setup and Board Runbook
+# GitHub Workflow Setup and Board Runbook
 
 Status snapshot: **2026-12-24**. This document records the actual repository configuration and the remaining manual step for the delivery board. Do not claim an item is configured unless it is listed as done here with evidence.
 

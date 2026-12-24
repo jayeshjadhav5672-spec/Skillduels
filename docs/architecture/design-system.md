@@ -2,7 +2,7 @@
 
 Status: **Implemented in UI-ARCH-001** (Phase 1 design-system foundation, pending PR review).
 Owner: Shravan (@jayeshjadhav5672-spec)
-Scope: tokens, typography, reusable primitives, layout patterns, accessibility conventions and gameplay component specifications.
+Scope: all 15 required UI primitives plus supporting `Icon`, `ButtonLink`, `IconButton` and `Alert` components, the responsive app shell and presentational gameplay components.
 Source of truth: `apps/web/src/styles/tokens.css` and the components beside it.
 
 Related: [frontend-architecture.md](frontend-architecture.md), [ADR-0003](adr/0003-frontend-application-architecture.md), [ADR-0002](adr/0002-authoritative-match-state.md).
@@ -216,6 +216,7 @@ Motion is limited to state feedback and short entrances (≤ 260ms). No looping/
 | `Button`              | `variant`, `size`, `isLoading`, `disabled`, `leftIcon`, `rightIcon`, `fullWidth`                   | Native button, default `type="button"`, `aria-busy` while loading, label preserved, icons decorative.                                                                   |
 | `ButtonLink`          | Same visual contract + router `to`, icons                                                          | Renders React Router `Link`; use for navigation instead of click-handler navigation.                                                                                    |
 | `Icon`                | 21 line glyphs (`IconName`), `size`, `strokeWidth`                                                 | `aria-hidden` and `focusable="false"` by default; 24px grid, 1.8 stroke.                                                                                                |
+| `IconButton`          | required `label`, `icon`, Button `variant`/`size`, loading/disabled                                | Square icon-only control reusing Button styling and states; accessible name comes from the required `label`; icon stays decorative.                                     |
 | `Input`               | `label`, `hint`, `error`, `leadingIcon`, `trailingSlot`, `inputSize`                               | Always-visible linked label; hint/error via `aria-describedby`; `aria-invalid` + `aria-errormessage`; error role `alert`; focus-within ring; disabled styling.          |
 | `Card` / `CardHeader` | `variant`, `padding`; header title/eyebrow/description/action/titleAs                              | Semantic heading levels; flagships surfaces.                                                                                                                            |
 | `Badge`               | 8 tones, `sm/md`, `dot`                                                                            | Text-forward status; dot decorative.                                                                                                                                    |
@@ -230,6 +231,7 @@ Motion is limited to state feedback and short entrances (≤ 260ms). No looping/
 
 | Component                    | Behaviour                                                                                                                                                                                                                                                     |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Alert`                      | tone info/success/warning/danger, title, children, action, optional dismiss                                                                                                                                                                                   | Inline banner; warning/danger use `role="alert"`, info/success use `role="status"` (overridable); dismiss button is labelled; tone accent + icon + text. |
 | `Spinner`                    | Sizes `sm/md/lg`; `role="status"` with sr-only label by default; `showLabel`; `decorative` hides from AT.                                                                                                                                                     |
 | `Skeleton`                   | Text lines, rectangle, circle; `aria-hidden`; shimmer stops under reduced motion.                                                                                                                                                                             |
 | `EmptyState`                 | Icon tile, title, explanation, optional action(s); invites a next step rather than just reporting absence.                                                                                                                                                    |
@@ -321,9 +323,9 @@ Future screens compose the same primitives around Roshan's contract (#3); the UI
 
 - **Unit/component tests:** colocated Vitest + React Testing Library suites cover every primitive's visible behavior, roles, keyboard paths and edge states; gameplay components and the static preview are covered separately.
 - **Router/shell tests:** overview rendering, document title, route focus, skip link, current nav state, drawer focus/escape/navigation, lazy routes, not-found page, design-system tab/modal/toast integration.
-- **Current evidence:** 17 test files / 50 tests passing (`npm run test`), strict TypeScript, ESLint zero warnings, production build (`npm run build`). Browser visual QA (Chrome DevTools device emulation, zero console errors, zero horizontal overflow at 390px / 768px / 1440px) is captured in [`docs/project-management/evidence/ui-arch-001/`](../project-management/evidence/ui-arch-001/) and the UI-ARCH-001 pull request:
+- **Current evidence:** 19 test files / 55 tests passing (`npm run test`), strict TypeScript, ESLint zero warnings, production build (`npm run build`). Browser visual QA (Chrome DevTools device emulation, zero console errors, zero horizontal overflow at 390px / 768px / 1440px) is captured in [`docs/project-management/evidence/ui-arch-001/`](../project-management/evidence/ui-arch-001/) and the UI-ARCH-001 pull request:
   - `overview-desktop.png`, `overview-tablet.png`, `overview-mobile.png`, `navigation-drawer-mobile.png`
-  - `design-tokens-desktop.png`, `design-components-desktop.png`, `design-modal-desktop.png`
+  - `design-tokens-desktop.png`, `design-components-desktop.png`, `design-feedback-desktop.png`, `design-modal-desktop.png`
   - `duel-preview-desktop.png`, `duel-states-desktop.png`, `duel-results-desktop.png`, `duel-preview-mobile.png`
 - **What tests cannot prove visually:** contrast was verified numerically; responsive layout and focus visibility were also checked in a real browser (see PR evidence). Future feature PRs must re-verify new screens at desktop/laptop/tablet widths.
 

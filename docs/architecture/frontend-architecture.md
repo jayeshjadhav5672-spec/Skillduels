@@ -1,4 +1,4 @@
-﻿# Frontend Architecture
+# Frontend Architecture
 
 Status: **Accepted** for Phase 0 (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), 2026-12-24); updated for the Phase 1 design-system implementation (**UI-ARCH-001**). Backend contract details remain subject to owner approval in #2, #3 and #4.
 
@@ -26,7 +26,7 @@ Related decisions: [ADR-0001](adr/0001-monorepo-and-tech-stack.md), [ADR-0002](a
 | Styling                              | CSS Modules + design tokens (CSS custom properties)                    | Implemented in UI-ARCH-001 (`styles/tokens.css`, `styles/base.css`, colocated `*.module.css`). No CSS framework or CSS-in-JS dependency.                                                           |
 | Gameplay UI                          | Presentational components                                              | Implemented in UI-ARCH-001 under `features/gameplay/components`; assembled statically at `/play`. No Socket.IO client, timers, scoring or game engine.                                             |
 | Realtime transport                   | Socket.IO client                                                       | Planned in Phase 3 against Roshan's approved contract (#3), behind a single managed reference from the provider.                                                                                   |
-| Unit / component tests               | Vitest 5 + React Testing Library 16 + jest-dom + user-event (jsdom 29) | Implemented; 17 test files / 50 tests at UI-ARCH-001 (primitives, feedback, shell/routing, gameplay components, static preview).                                                                   |
+| Unit / component tests               | Vitest 5 + React Testing Library 16 + jest-dom + user-event (jsdom 29) | Implemented; 19 test files / 55 tests at UI-ARCH-001 (primitives, feedback, shell/routing, gameplay components, static preview).                                                                   |
 | Network mocking                      | MSW (Mock Service Worker)                                              | Planned for #7 API integration tests.                                                                                                                                                              |
 | End-to-end tests                     | Playwright (proposed)                                                  | Phase 4; two independent authenticated users for realtime flows.                                                                                                                                   |
 | Validation                           | Shared contract schemas/types where feasible                           | Client validation mirrors, never replaces, server validation. Contracts #2/#3 are pending.                                                                                                         |
@@ -45,8 +45,8 @@ apps/web/src/
 │  ├─ providers/AppProviders.tsx   # ToastProvider now; Query/Auth/Socket later
 │  └─ router/routes.tsx        # Lazy route tree, handle titles, errorElement
 ├─ components/
-│  ├─ ui/                      # Icon, Button, ButtonLink, Input, Card, Badge, Avatar, Modal, Dropdown, Tabs, ProgressBar, PageContainer (+ CSS Modules + tests)
-│  ├─ feedback/                # Spinner, Skeleton, EmptyState, ErrorState, ToastProvider/useToast (+ CSS + tests)
+│  ├─ ui/                      # Icon, Button, ButtonLink, IconButton, Input, Card, Badge, Avatar, Modal, Dropdown, Tabs, ProgressBar, PageContainer (+ CSS Modules + tests)
+│  ├─ feedback/                # Alert, Spinner, Skeleton, EmptyState, ErrorState, ToastProvider/useToast (+ CSS + tests)
 │  └─ layout/                  # BrandMark, SidebarNav, ShellHeader, MobileNavDrawer, ProfilePreview (+ CSS Modules)
 ├─ features/
 │  ├─ design-system/           # FoundationsPanel, ComponentsPanel, FeedbackPanel (living reference)
@@ -244,7 +244,7 @@ Implemented in UI-ARCH-001; the complete specification (palette, contrast pairs,
 | End-to-end                 | Playwright (Phase 4)                                                          | Register/login, category selection, two-user match, live score, reconnect, results, progression and leaderboard updates. |
 | Accessibility/responsive   | Automated checks + manual keyboard/contrast/viewport review                   | WCAG AA target, desktop/laptop/tablet and mobile-friendly widths.                                                        |
 
-Current automated gate (UI-ARCH-001): `npm run check` (format check, ESLint with zero warnings, `tsc -b`, **17 test files / 50 tests**, production build) executed in CI job `Web quality gates`. Vitest runs with bounded workers (`maxWorkers: 4`) and 4s async-query timeout so jsdom suites remain deterministic on small runners.
+Current automated gate (UI-ARCH-001): `npm run check` (format check, ESLint with zero warnings, `tsc -b`, **19 test files / 55 tests**, production build) executed in CI job `Web quality gates`. Vitest runs with bounded workers (`maxWorkers: 4`) and 4s async-query timeout so jsdom suites remain deterministic on small runners.
 
 ## 12. Environment configuration
 
@@ -263,7 +263,7 @@ Rules:
 
 1. **Phase 0 (complete, PR #9):** workspace tooling, scaffold, CI gate, architecture and contract governance.
 2. **Phase 1 (in progress):**
-   - **UI-ARCH-001 (this task):** design tokens, fonts, 15 reusable primitives, app shell with responsive navigation, app router with lazy placeholders, living `/design` reference, presentational gameplay components + `/play` static preview, component/shell tests and documentation. Closes issue #5 and establishes the shell portion of #6.
+   - **UI-ARCH-001 (this task):** design tokens, fonts, 17 reusable primitives (all 15 required components plus `IconButton` and `Alert`), app shell with responsive navigation, app router with lazy placeholders, living `/design` reference, presentational gameplay components + `/play` static preview, component/shell tests and documentation. Closes issue #5 and establishes the shell portion of #6.
    - **#6 remainder:** route guards, authenticated/admin route groups once #2 is approved.
    - **#7 (blocked by #2):** API client, TanStack Query, MSW, auth/session services.
    - **#8 (blocked by #2/#7):** registration/login/onboarding wired to the approved auth API.
