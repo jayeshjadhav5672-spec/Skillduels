@@ -16,6 +16,7 @@
 | Version    | Date       | Author | Summary                                                                                              |
 | ---------- | ---------- | ------ | ---------------------------------------------------------------------------------------------------- |
 | v0.1-draft | 2026-12-24 | Roshan | Initial proposed Socket.IO gameplay contract covering RT-01 through RT-14 and Section 3 open topics. |
+| v0.1-draft | 2026-12-24 | Roshan | Cross-referenced Prashik's draft REST API v0.1 (`feature/2-rest-api-contract-v0-1`, `4b2e1bb`): `AuthSessionValidator`, JWT claims (`sub`/`sid`/`jti`/`typ`/`iss`/`aud`), zero-PII tokens, session-revocation disconnect hook, and `MatchHistoryReader`. |
 
 ---
 
@@ -69,12 +70,16 @@ const socket = io(`${SOCKET_URL}/gameplay`, {
 
 ### 2.2 Server-side verification rules
 
-1. The gateway delegates JWT verification to Prashik's shared auth verification helper (`apps/api/src/modules/auth/` — no duplicated JWT logic in `realtime/`).
-2. Missing, malformed, expired, revoked (if revocation is adopted in #2), or disabled-account tokens are rejected in connection middleware via `next(err)` before any event listeners attach.
-3. On success, the gateway stores the verified identity on `socket.data.user` (`{ userId, displayName, avatarUrl?, role }`). All subsequent event handlers derive actor identity strictly from `socket.data.user.userId` and **never** from client-supplied `userId` fields.
-4. On logout, the client explicitly calls `socket.disconnect()`.
+1. The gateway delegates JWT and session verification to Prashik's shared `AuthSessionValidator` helper (`apps/api/src/modules/auth/` — no duplicated JWT logic in `realtime/`).
+2. Aligned with Prashik's draft REST API contract v0.1 (`feature/2-rest-api-contract-v0-1`, commit `4b2e1bb`, **not yet approved**):
+   - Access JWT uses pinned `HS256` with `iss: 'skillduels-api'`, `aud: 'skillduels-clients'`, `typ: 'access'`, `sub` (24-hex ObjectId = canonical `userId`), `sid` (UUIDv4 session ID), `jti` (UUIDv4), `role` (`'player' | 'admin'`), and 15-minute TTL (`exp`). Refresh cookies (`sd_rt`) are **never** sent to Socket.IO.
+   - `AuthSessionValidator` validates the signature, `iss`/`aud`/`exp` (max 5s clock tolerance), `typ === 'access'`, active non-revoked `auth_sessions` record for `sid`, and `users.status === 'active'`.
+   - Because the access JWT carries **zero PII**, `displayName` and `avatarUrl` are loaded via Prashik's user/profile read boundary after verification rather than read from JWT claims.
+3. Missing, malformed, expired, revoked, suspended, or disabled-account credentials are rejected in connection middleware via `next(err)` before any event listeners attach.
+4. On success, the gateway stores the verified identity on `socket.data.user` (`{ userId, sessionId, role, accountStatus, displayName, avatarUrl? }`). All subsequent event handlers derive actor identity strictly from `socket.data.user.userId` and **never** from client-supplied `userId` fields.
+5. On REST `logout` or `logout-all`, Prashik's auth module invokes a Socket.IO disconnect hook (exact in-process interface confirmed in #10/#11) to disconnect active sockets bound to the revoked `sid`. On client logout, the client also calls `socket.disconnect()`.
 
-> **Open dependency on Prashik (#2):** Exact JWT payload claims (e.g. `sub` vs `userId`, `role`, `status`, `jti`), signing algorithm/secret source, revocation check expectations, and mid-connection token expiry behavior are still `TBD` in [rest-contracts.md](rest-contracts.md).
+> **Open dependency on Prashik (#2):** Both contracts are currently drafts (`feature/2-rest-api-contract-v0-1` and `docs/3-socketio-gameplay-contract-v0-1`). Confirm exact `AuthSessionValidator` TypeScript signature, session-revocation disconnect hook contract, error code alignment (`TOKEN_EXPIRED` vs `AUTH_TOKEN_EXPIRED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_DISABLED`), and mid-match token-expiry behavior during joint PR review.
 
 ### 2.3 Connection error shape (`connect_error`)
 
@@ -133,8 +138,9 @@ Asynchronous or out-of-band errors (not tied to a direct emit ack) are sent via 
 | -------------------------- | ------------- | --------- | ------------------------------------------------------------------------- |
 | `AUTH_REQUIRED`            | Handshake     | No        | No token was provided in `socket.handshake.auth.token`                    |
 | `AUTH_TOKEN_INVALID`       | Handshake     | No        | Token signature, structure, or claims are invalid                         |
-| `AUTH_TOKEN_EXPIRED`       | Handshake/Ack | No        | Token is expired; client should refresh/re-authenticate                   |
-| `AUTH_ACCOUNT_DISABLED`    | Handshake     | No        | Account is suspended/disabled (per #2 account status model)               |
+| `AUTH_TOKEN_EXPIRED`       | Handshake/Ack | No        | Token is expired; client should refresh/re-authenticate (reconcile name with #2 `TOKEN_EXPIRED`) |
+| `ACCOUNT_SUSPENDED`        | Handshake     | No        | Account is suspended (aligned with #2 draft)                              |
+| `AUTH_ACCOUNT_DISABLED`    | Handshake     | No        | Account is disabled (reconcile name with #2 `ACCOUNT_DISABLED`)           |
 | `CONTRACT_VERSION_MISMATCH`| Handshake     | No        | Client requested an unsupported contract version                          |
 | `VALIDATION_ERROR`         | Ack           | No        | Payload failed schema validation (`details` lists invalid fields)         |
 | `RATE_LIMITED`             | Ack / Event   | Yes       | Too many requests/events in window                                        |
@@ -678,7 +684,8 @@ Planned two-client automated Socket.IO integration tests (executed during [#12](
 | Forfeit / abandon / no-result XP eligibility         | Defined solely by Prashik in #4                                     | Prashik (#4)                |
 | Rate-limit thresholds for queue & answer events      | Defined during #12 implementation                                   | Roshan                      |
 | HTTP server attach point & reverse proxy WebSocket   | Confirm in `apps/api` scaffold PR (#10)                             | Prashik (#10), Roshan       |
-| Match-history REST data source / read boundary       | Read from Roshan's persisted results via agreed interface           | Roshan, Prashik (#2 / #4)   |
+| Match-history REST data source / read boundary       | Read from Roshan's persisted results via `MatchHistoryReader` (per #2 draft) | Roshan, Prashik (#2 / #4)   |
+| Auth error code naming & `sid` disconnect hook       | Align `TOKEN_EXPIRED` / `ACCOUNT_DISABLED` / `ACCOUNT_SUSPENDED` & hook API  | Prashik (#2), Roshan (#12)  |
 
 ---
 
