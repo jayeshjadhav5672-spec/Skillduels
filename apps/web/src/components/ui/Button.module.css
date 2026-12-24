@@ -122,6 +122,22 @@
   width: 100%;
 }
 
+.iconOnly {
+  padding: 0;
+}
+
+.iconOnly.sm {
+  width: var(--dimension-control-sm);
+}
+
+.iconOnly.md {
+  width: var(--dimension-control-md);
+}
+
+.iconOnly.lg {
+  width: var(--dimension-control-lg);
+}
+
 .icon {
   display: inline-flex;
   align-items: center;

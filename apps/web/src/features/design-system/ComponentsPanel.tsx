@@ -6,6 +6,7 @@ import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Dropdown, type DropdownItem } from '@/components/ui/Dropdown'
 import { Icon } from '@/components/ui/Icon'
+import { IconButton } from '@/components/ui/IconButton'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { ProgressBar } from '@/components/ui/ProgressBar'
@@ -104,9 +105,10 @@ export function ComponentsPanel() {
             Buttons
           </h2>
           <p className={shared.description}>
-            One visual contract across four variants and three sizes. Loading keeps its label and
-            sets <code>aria-busy</code>; disabled controls leave the tab order. Touch-first controls
-            use the 44px medium or 52px large size.
+            One visual contract across four variants and three sizes; <code>IconButton</code> reuses
+            it for square icon-only controls with a required accessible label. Loading keeps its
+            label and sets <code>aria-busy</code>; disabled controls leave the tab order.
+            Touch-first controls use the 44px medium or 52px large size.
           </p>
         </div>
         <Card padding="md">
@@ -193,6 +195,18 @@ export function ComponentsPanel() {
                 >
                   Router-aware ButtonLink
                 </ButtonLink>
+                <IconButton
+                  label="About icon button states"
+                  icon={<Icon name="info" size={18} />}
+                  variant="secondary"
+                  onClick={() =>
+                    notify(
+                      'Icon button',
+                      'info',
+                      'Icon-only controls always carry an aria-label; the icon stays decorative.',
+                    )
+                  }
+                />
               </div>
             </div>
           </div>

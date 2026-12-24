@@ -8,11 +8,24 @@ export interface ButtonStyleOptions {
   variant?: ButtonVariant
   size?: ButtonSize
   fullWidth?: boolean
+  iconOnly?: boolean
 }
 
 export function buttonClassName(
-  { variant = 'primary', size = 'md', fullWidth = false }: ButtonStyleOptions = {},
+  {
+    variant = 'primary',
+    size = 'md',
+    fullWidth = false,
+    iconOnly = false,
+  }: ButtonStyleOptions = {},
   extra?: string,
 ): string {
-  return cx(styles.button, styles[variant], styles[size], fullWidth && styles.fullWidth, extra)
+  return cx(
+    styles.button,
+    styles[variant],
+    styles[size],
+    fullWidth && styles.fullWidth,
+    iconOnly && styles.iconOnly,
+    extra,
+  )
 }

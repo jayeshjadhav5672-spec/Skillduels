@@ -55,7 +55,7 @@ const LEDGER_ROWS = [
   {
     index: '02',
     title: 'UI primitives & feedback',
-    body: 'Fifteen reusable components with typed props, keyboard support and component tests — from buttons and inputs to modals, dropdowns, tabs, toasts and empty/error states.',
+    body: 'Seventeen reusable components with typed props, keyboard support and component tests — from buttons and inputs to modals, dropdowns, tabs, alerts, toasts and empty/error states.',
     meta: 'components/ui · feedback',
   },
   {
