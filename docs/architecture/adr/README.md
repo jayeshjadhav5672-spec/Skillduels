@@ -15,9 +15,11 @@ An ADR becomes Accepted after the responsible reviewers approve the PR that intr
 
 | ADR                                               | Title                                              | Status   | Reviewers                        |
 | ------------------------------------------------- | -------------------------------------------------- | -------- | -------------------------------- |
-| [0001](0001-monorepo-and-tech-stack.md)           | Monorepo and technology stack                      | Proposed | Shravan, Prashik, Roshan         |
-| [0002](0002-authoritative-match-state.md)         | Authoritative match state, timers and reconnection | Proposed | Roshan (owner), Shravan, Prashik |
-| [0003](0003-frontend-application-architecture.md) | Frontend application architecture                  | Proposed | Shravan (owner), Prashik, Roshan |
+| [0001](0001-monorepo-and-tech-stack.md)           | Monorepo and technology stack                      | Accepted | Shravan, Prashik, Roshan         |
+| [0002](0002-authoritative-match-state.md)         | Authoritative match state, timers and reconnection | Accepted | Roshan (owner), Shravan, Prashik |
+| [0003](0003-frontend-application-architecture.md) | Frontend application architecture                  | Accepted | Shravan (owner), Prashik, Roshan |
+
+All three ADRs were accepted in Phase 0 via PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9) (2026-12-24) under Shravan's team-lead review responsibility. Backend module paths and concrete contract details remain owned and confirmed by Prashik and Roshan through issues #10, #2, #3 and #4.
 
 ## Template
 

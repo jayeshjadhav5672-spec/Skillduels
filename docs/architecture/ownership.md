@@ -1,6 +1,6 @@
 # Ownership and Integration Boundaries
 
-Status: **Proposed** - requires review and approval by Shravan, Prashik and Roshan through the Phase 0 foundation PR.
+Status: **Accepted** for Phase 0 (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), 2026-12-24, under Shravan's team-lead review responsibility). Backend module paths remain proposed until Prashik and Roshan confirm them in [#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10); contract details remain owned by Prashik (#2), Roshan (#3) and jointly (#4).
 
 This document defines who owns each part of SkillDuels and how cross-owner changes are agreed. Ownership is about accountability for design, implementation and quality; it does not prevent other members from reviewing or proposing changes.
 

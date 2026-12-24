@@ -1,6 +1,6 @@
 # ADR-0003: Frontend Application Architecture
 
-- Status: Proposed
+- Status: Accepted (2026-12-24, Phase 0 PR #9)
 - Date: 2026-12-24
 - Deciders: Shravan (@jayeshjadhav5672-spec, frontend owner), reviewed by Prashik and Roshan for integration impact
 - Related issues: [#1](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/1), [#5](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/5), [#6](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/6), [#7](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/7)
@@ -69,4 +69,4 @@ The Phase 0 scaffold currently includes only React 19, TypeScript 6 (strict), Vi
 
 ## Approval
 
-Owned by Shravan; shared with Prashik and Roshan for review because it affects contract consumption and realtime integration. Status remains Proposed until the foundation PR is approved.
+Accepted in Phase 0 via PR #9 under Shravan's team-lead review responsibility. Prashik and Roshan remain reviewers for integration-affecting changes; material deviations from this architecture require a follow-up ADR or approved contract change.

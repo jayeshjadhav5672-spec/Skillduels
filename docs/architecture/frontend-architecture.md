@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-Status: **Proposed** - Phase 0 baseline for `apps/web`, subject to foundation PR approval.
+Status: **Accepted** for Phase 0 (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), 2026-12-24). Backend contract details remain subject to owner approval in #2, #3 and #4.
 
 Owner: Shravan. This document covers the target architecture for the React + TypeScript frontend. The current scaffold contains only tooling, a placeholder page and a smoke test; libraries and folders described as planned are introduced in Phase 1 issues.
 

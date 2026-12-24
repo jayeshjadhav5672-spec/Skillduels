@@ -4,9 +4,16 @@ SkillDuels is a competitive learning and quiz battle platform where students cha
 
 ## Project status
 
-**Phase 0 - Foundation (in review).** The repository currently contains architecture, contract governance, project-management documentation, GitHub workflow configuration, CI quality gates and a minimal React + TypeScript + Vite toolchain scaffold. No product screens, backend modules or gameplay features are implemented yet.
+**Phase 0 - Foundation complete** (PR [#9](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/9), merged 2026-12-24 under Shravan's team-lead review responsibility). The repository contains architecture, contract governance, project-management documentation, GitHub workflow configuration, CI quality gates and a minimal React + TypeScript + Vite toolchain scaffold.
 
-- Phase 0 task: [#1](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/1)
+**Phase 1 is starting in parallel:**
+
+- Frontend foundation: design system ([#5](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/5)) and routing/layouts/guards ([#6](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/6)) are ready for Shravan.
+- Backend foundation: backend scaffold/shared infrastructure ([#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10), Prashik lead with Roshan review) is ready; auth APIs ([#11](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/11)) follow the REST contract.
+- Contracts: REST API v0.1 ([#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2), Prashik) and Socket.IO gameplay v0.1 ([#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3), Roshan) are unblocked and in progress; match-completion handoff ([#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)) depends on both.
+- No product screens, backend modules or gameplay features are implemented yet.
+
+- Phase 0 task: [#1](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/1) (completed via PR #9)
 - Backlog and next tasks: [`docs/project-management/backlog.md`](docs/project-management/backlog.md)
 - Integration milestones: [`docs/project-management/integration-milestones.md`](docs/project-management/integration-milestones.md)
 - REST and Socket.IO contracts are **not yet agreed** - see [`docs/api/README.md`](docs/api/README.md).
