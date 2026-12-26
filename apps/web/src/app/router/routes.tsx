@@ -45,12 +45,12 @@ export const appRoutes: RouteObject[] = [
           {
             path: 'play',
             element: <PlayPage />,
-            handle: { title: 'Play a duel' },
+            handle: { title: 'Practice arena' },
           },
           {
             path: 'leaderboard',
             element: <LeaderboardPage />,
-            handle: { title: 'Leaderboards' },
+            handle: { title: 'Arena ladder' },
           },
           {
             path: 'design',

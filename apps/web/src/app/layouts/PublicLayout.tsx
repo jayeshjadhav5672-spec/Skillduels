@@ -19,7 +19,7 @@ import { RouteFallback } from '../RouteFallback'
 import { cx } from '@/utils/cx'
 import styles from './PublicLayout.module.css'
 
-function PublicSessionAction() {
+function PublicSessionAction({ placement = 'header' }: { placement?: 'header' | 'drawer' }) {
   const { state } = useSession()
   const location = useLocation()
 
@@ -46,14 +46,40 @@ function PublicSessionAction() {
   }
 
   if (location.pathname === LOGIN_PATH) {
-    return null
+    return (
+      <ButtonLink
+        to="/play"
+        variant="primary"
+        size="md"
+        leftIcon={<Icon name="swords" size={16} />}
+        className={styles.playNowAction}
+      >
+        Play now
+      </ButtonLink>
+    )
   }
 
   const returnTo = sanitizeReturnPath(currentLocationPath(location))
   return (
-    <ButtonLink to={buildLoginPath({ returnTo })} variant="primary" size="md">
-      Sign in
-    </ButtonLink>
+    <div className={styles.sessionActions}>
+      <ButtonLink
+        to={buildLoginPath({ returnTo })}
+        variant={placement === 'drawer' ? 'secondary' : 'ghost'}
+        size="md"
+        className={styles.signInAction}
+      >
+        Sign in
+      </ButtonLink>
+      <ButtonLink
+        to="/play"
+        variant="primary"
+        size="md"
+        leftIcon={<Icon name="swords" size={16} />}
+        className={styles.playNowAction}
+      >
+        Play now
+      </ButtonLink>
+    </div>
   )
 }
 
@@ -68,9 +94,10 @@ export function PublicLayout() {
 
   const drawerFooter = (
     <div className={styles.drawerFooter}>
-      <PublicSessionAction />
+      <PublicSessionAction placement="drawer" />
       <p className={styles.drawerNote}>
-        Accounts, live duels and rankings arrive through approved contracts and issues #7/#8.
+        Practice runs right here in your browser. Accounts, live duels and ranked seasons arrive
+        through approved contracts and issues #7/#8.
       </p>
     </div>
   )
@@ -97,7 +124,7 @@ export function PublicLayout() {
           </nav>
           <div className={styles.actions}>
             <span className={styles.headerCta}>
-              <PublicSessionAction />
+              <PublicSessionAction placement="header" />
             </span>
             <Button
               variant="ghost"
@@ -122,8 +149,8 @@ export function PublicLayout() {
           <div className={styles.footerBrand}>
             <p className={styles.footerTitle}>SkillDuels · The Duel Ledger</p>
             <p className={styles.footerText}>
-              A competitive learning arena built around server-authoritative duels, accessible UI
-              and clear progress signals.
+              Fast head-to-head knowledge duels. Warm up in the practice arena, then climb the
+              ladder when live seasons open.
             </p>
           </div>
           <nav aria-label="Footer" className={styles.footerNav}>
@@ -134,7 +161,8 @@ export function PublicLayout() {
             ))}
           </nav>
           <p className={styles.footerMeta}>
-            Public shell preview · Authentication, live gameplay and rankings are not connected yet.
+            Practice arena available now · Live opponents, accounts and ranked seasons are not
+            connected yet.
           </p>
         </div>
       </footer>

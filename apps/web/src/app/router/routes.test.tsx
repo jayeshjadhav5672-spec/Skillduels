@@ -24,7 +24,10 @@ describe('Application routing, layouts and route chrome', () => {
     const { router } = renderTestApp({ initialEntries: ['/'] })
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'The arena floor is set.' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Outthink your rival. Take the crown.',
+      }),
     ).toBeInTheDocument()
     expect(screen.getAllByRole('banner').length).toBeGreaterThan(0)
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content')
@@ -34,10 +37,7 @@ describe('Application routing, layouts and route chrome', () => {
       '#main-content',
     )
     const nav = screen.getByRole('navigation', { name: 'Public' })
-    expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    expect(within(nav).getByRole('link', { name: 'Lobby' })).toHaveAttribute('aria-current', 'page')
     const signInLink = screen.getByRole('link', { name: 'Sign in' })
     expect(signInLink.getAttribute('href')).toMatch(/^\/login/)
     expect(screen.getByRole('navigation', { name: 'Footer' })).toBeInTheDocument()
@@ -48,8 +48,8 @@ describe('Application routing, layouts and route chrome', () => {
   })
 
   it.each([
-    ['/play', 'Duel interface preview', 'Play a duel · SkillDuels'],
-    ['/leaderboard', 'Leaderboards', 'Leaderboards · SkillDuels'],
+    ['/play', 'Step into the practice arena.', 'Practice arena · SkillDuels'],
+    ['/leaderboard', 'Arena ladder', 'Arena ladder · SkillDuels'],
     ['/design', 'Design system', 'Design system · SkillDuels'],
   ])('keeps the existing %s route functional', async (path, heading, title) => {
     renderTestApp({ initialEntries: [path] })
@@ -80,15 +80,15 @@ describe('Application routing, layouts and route chrome', () => {
     const user = userEvent.setup()
     renderTestApp({ initialEntries: ['/'] })
 
-    await screen.findByRole('heading', { level: 1, name: 'The arena floor is set.' })
+    await screen.findByRole('heading', { level: 1, name: 'Outthink your rival. Take the crown.' })
     const nav = screen.getByRole('navigation', { name: 'Public' })
-    await user.click(within(nav).getByRole('link', { name: 'Leaderboards' }))
+    await user.click(within(nav).getByRole('link', { name: 'Leaderboard' }))
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Leaderboards' }),
+      await screen.findByRole('heading', { level: 1, name: 'Arena ladder' }),
     ).toBeInTheDocument()
     await waitFor(() => {
-      expect(document.title).toBe('Leaderboards · SkillDuels')
+      expect(document.title).toBe('Arena ladder · SkillDuels')
       expect(screen.getByRole('main')).toHaveFocus()
     })
   })
@@ -97,7 +97,7 @@ describe('Application routing, layouts and route chrome', () => {
     const user = userEvent.setup()
     const { router } = renderTestApp({ initialEntries: ['/'] })
 
-    await screen.findByRole('heading', { level: 1, name: 'The arena floor is set.' })
+    await screen.findByRole('heading', { level: 1, name: 'Outthink your rival. Take the crown.' })
     const menuButton = screen.getByRole('button', { name: 'Open navigation' })
     await user.click(menuButton)
 
@@ -111,10 +111,10 @@ describe('Application routing, layouts and route chrome', () => {
 
     await user.click(menuButton)
     const reopened = screen.getByRole('dialog', { name: 'Navigation' })
-    await user.click(within(reopened).getByRole('link', { name: 'Leaderboards' }))
+    await user.click(within(reopened).getByRole('link', { name: 'Leaderboard' }))
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Leaderboards' }),
+      await screen.findByRole('heading', { level: 1, name: 'Arena ladder' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/leaderboard')
@@ -193,10 +193,13 @@ describe('Application routing, layouts and route chrome', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Player profile' })
     const primaryNav = screen.getByRole('navigation', { name: 'Primary' })
-    await user.click(within(primaryNav).getByRole('link', { name: 'Overview' }))
+    await user.click(within(primaryNav).getByRole('link', { name: 'Lobby' }))
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'The arena floor is set.' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Outthink your rival. Take the crown.',
+      }),
     ).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Public' })).toBeInTheDocument()
     await waitFor(() => {

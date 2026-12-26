@@ -1,6 +1,6 @@
 # Route Guards, Layouts and Session Interface (FE-002 / Issue #6)
 
-Status: **Implemented on `feature/6-routing-access-guards` (stacked on UI-ARCH-001 / PR #13); pending review.**
+Status: **Implemented (FE-002 on `feature/6-routing-access-guards` / PR #18 stacked on UI-ARCH-001 / PR #13); the Arena game experience branch adds the interactive public experience on top).**
 Owner: Shravan. Scope: frontend routing, layouts, access guards and the injectable session boundary for issue #6.
 
 Route guards are a **user-experience control only**. The backend remains the source of truth for authentication and authorization on every REST endpoint and Socket.IO event.
@@ -9,19 +9,19 @@ Related documents: [Frontend architecture](frontend-architecture.md), [Design sy
 
 ## 1. Route map
 
-| Group            | Paths                                      | Layout / guard                                | Notes                                                                           |
-| ---------------- | ------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Public           | `/`, `/play`, `/leaderboard`, `/design`    | `PublicLayout`                                | Existing overview, duel preview, leaderboard and design-system routes remain.   |
-| Public (auth UI) | `/login`                                   | `PublicLayout` → `LoginPage` placeholder      | No form/token logic; real sign-in ships with #7/#8. Safe `next` handling only.  |
-| Not found        | `*`                                        | `PublicLayout` → `NotFoundPage`               | Accessible recovery links.                                                      |
-| Authenticated    | `/profile`                                 | `AuthenticationGuard` → `AuthenticatedLayout` | Player profile placeholder backed by the real session principal when present.   |
-| Administration   | `/admin`, `/admin/users`, `/admin/content` | `AdminGuard` → `AdminLayout`                  | Placeholders until SD-109; admin navigation exists only after confirmed access. |
+| Group            | Paths                                      | Layout / guard                                | Notes                                                                                                               |
+| ---------------- | ------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Public           | `/`, `/play`, `/leaderboard`, `/design`    | `PublicLayout`                                | Arena lobby + interactive hero duel, local Practice Arena, preview Arena Ladder and living design-system reference. |
+| Public (auth UI) | `/login`                                   | `PublicLayout` → `LoginPage` placeholder      | No form/token logic; real sign-in ships with #7/#8. Safe `next` handling only.                                      |
+| Not found        | `*`                                        | `PublicLayout` → `NotFoundPage`               | Accessible recovery links.                                                                                          |
+| Authenticated    | `/profile`                                 | `AuthenticationGuard` → `AuthenticatedLayout` | Player profile placeholder backed by the real session principal when present.                                       |
+| Administration   | `/admin`, `/admin/users`, `/admin/content` | `AdminGuard` → `AdminLayout`                  | Placeholders until SD-109; admin navigation exists only after confirmed access.                                     |
 
 All page modules are lazy-loaded with `React.lazy`. Layouts, guards and the root error boundary load synchronously so loading, redirect and error states render immediately. `RootRoute` provides a single route-level error element (`RouteErrorPage`) and moves focus to `#main-content` after pathname transitions, including cross-layout navigation and redirects. `useRouteTitle` maps route `handle.title` values to document titles (`Overview` → `SkillDuels — Competitive learning arena`, others → `<Title> · SkillDuels`).
 
 ## 2. Layouts
 
-- **`PublicLayout` (`app/layouts/PublicLayout.tsx`)**: sticky top header with Duel Ledger `BrandMark`, responsive public navigation, session-aware `Sign in` / `Enter arena` CTA, `<main id="main-content">`, accessible footer and focus-trapped mobile navigation drawer.
+- **`PublicLayout` (`app/layouts/PublicLayout.tsx`)**: sticky top header with Duel Ledger `BrandMark`, responsive public navigation (`Lobby`, `Practice arena`, `Leaderboard`, `Design system`), session-aware `Sign in` + `Play now` (or `Enter arena` when authenticated) CTA, `<main id="main-content">`, accessible footer and focus-trapped mobile navigation drawer.
 - **`AuthenticatedLayout` (`app/layouts/AuthenticatedLayout.tsx`)**: shared console shell (`ConsoleLayout`) with player navigation, session-driven `ProfilePreview`, account menu, injected logout action, responsive sidebar/mobile drawer and guarded-context note.
 - **`AdminLayout` (`app/layouts/AdminLayout.tsx`)**: dedicated admin navigation, clear "Administration console" context, server-confirmed admin badge/profile preview, account menu/mobile drawer and backend-authority notice. Fails closed (renders nothing) if mounted without `adminAccess === 'confirmed'`.
 - **`AccessStateScreen` (`app/states/AccessStateScreen.tsx`)**: full-page accessible loading, error, forbidden and route-error state with skip link, header/main landmarks and recovery actions; used by guards and `RouteErrorPage`.
@@ -116,7 +116,7 @@ export interface SessionAdapter {
 
 ## 7. Test coverage (FE-002)
 
-22 test files / 106 tests pass on this branch (previous 19 files / 55 UI-ARCH-001 tests preserved plus new suites):
+23 test files / 114 tests pass on this branch (previous 19 files / 55 UI-ARCH-001 tests preserved plus FE-002 guard/routing suites and the Arena experience suite):
 
 - `app/router/returnPath.test.ts`: safe paths with query/hash, external/protocol-relative/javascript/backslash/malformed/loop rejection.
 - `app/guards/AuthenticationGuard.test.tsx`: loading, anonymous redirect with query+hash return path, authenticated access, session unavailable + retry, expired session, login loop break, malformed next rejection.

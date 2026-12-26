@@ -8,10 +8,12 @@ SkillDuels is a competitive learning and quiz battle platform where students cha
 
 **Phase 1 is in progress:**
 
-- **UI-ARCH-001 (in review):** the "Duel Ledger" design system, 17 accessible primitives (all 15 required components plus IconButton and Alert), responsive application shell with sidebar/drawer navigation, lazy placeholder routes, living component reference (`/design`), presentational gameplay components and static duel preview (`/play`). This implements [#5](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/5) and the shell/routing foundation of [#6](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/6); route guards remain in #6 after the auth contract.
+- **UI-ARCH-001 (in review):** the "Duel Ledger" design system, 17 accessible primitives (all 15 required components plus IconButton and Alert), responsive application shell with sidebar/drawer navigation, lazy routes, living component reference (`/design`), presentational gameplay components and duel visual states. This implements [#5](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/5) and the shell/routing foundation of [#6](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/6).
+- **FE-002 / #6 routing, layouts and access guards (in review, PR [#18](https://github.com/jayeshjadhav5672-spec/Skillduels/pull/18)):** Public / Authenticated / Admin layouts, authentication and admin guards, safe return-path handling, injectable session boundary for #7, accessible route states and login/admin placeholders.
+- **Arena game experience (in review, stacked on PR #18):** turns the public frontend into an interactive duel lobby — a playable hero duel, a local 5-round **Practice Arena** (`/play`) with timer, rival Nova, explanations, result review and rematch, plus a game-style Arena Ladder preview (`/leaderboard`) and invite-focused navigation. All practice scoring/timing is a clearly labelled local browser demo.
 - Backend foundation: backend scaffold/shared infrastructure ([#10](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/10), Prashik lead with Roshan review) is ready; auth APIs ([#11](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/11)) follow the REST contract.
 - Contracts: REST API v0.1 ([#2](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/2), Prashik) and Socket.IO gameplay v0.1 ([#3](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/3), Roshan) remain unapproved drafts; match-completion handoff ([#4](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/4)) depends on both.
-- No product business flows, backend modules or live gameplay are implemented yet; the foundation, `/design` and `/play` are explicit static previews.
+- No product backend flows, live authentication, Socket.IO client or real gameplay are implemented yet; the public arena lobby, practice duel and preview ladder run locally in the browser with clearly labelled sample data.
 - Phase 0 task: [#1](https://github.com/jayeshjadhav5672-spec/Skillduels/issues/1) (completed via PR #9)
 - Backlog and next tasks: [`docs/project-management/backlog.md`](docs/project-management/backlog.md)
 - Integration milestones: [`docs/project-management/integration-milestones.md`](docs/project-management/integration-milestones.md)
@@ -51,7 +53,7 @@ The backend is a modular monolith. No microservices are planned. See [`docs/arch
 ```text
 Skillduels/
 ├─ apps/
-│  └─ web/                  # React + TypeScript + Vite frontend (design system, shell, /design, /play preview)
+│  └─ web/                  # React + TypeScript + Vite frontend (arena lobby, practice duel, ladder preview, /design)
 │                             # apps/api (Express backend, Socket.IO) is planned; not scaffolded yet
 ├─ packages/                # Shared TypeScript contracts (planned; not created yet)
 ├─ docs/
@@ -80,7 +82,14 @@ npm ci
 npm run dev:web
 ```
 
-The Vite development server prints the local URL. The current page is only a foundation status placeholder.
+The Vite development server prints the local URL. From there:
+
+- `/` — interactive arena lobby with a playable preview duel.
+- `/play` — local 5-round Practice Arena against Nova (no account needed).
+- `/leaderboard` — game-style preview ladder with clearly labelled sample standings.
+- `/design` — living design-system reference.
+
+Real accounts, live opponents, Socket.IO and XP remain pending approved contracts and issues #7/#8/#11/#12.
 
 ## Development commands
 

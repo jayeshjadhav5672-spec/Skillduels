@@ -1,218 +1,261 @@
 import { Badge } from '@/components/ui/Badge'
 import { ButtonLink } from '@/components/ui/ButtonLink'
-import { Card } from '@/components/ui/Card'
 import { Icon, type IconName } from '@/components/ui/Icon'
-import { PageContainer } from '@/components/ui/PageContainer'
-import { CountdownTimer } from '@/features/gameplay/components/CountdownTimer'
-import { MatchStatusIndicator } from '@/features/gameplay/components/MatchStatusIndicator'
-import { OpponentStatus } from '@/features/gameplay/components/OpponentStatus'
-import { PlayerScoreCard } from '@/features/gameplay/components/PlayerScoreCard'
-import { cx } from '@/utils/cx'
+import { HeroDuel } from '@/features/arena/HeroDuel'
+import { PRACTICE_CATEGORIES } from '@/features/arena/practiceQuestions'
 import styles from './OverviewPage.module.css'
 
-interface Pillar {
-  index: string
-  kicker: string
+interface BattleStep {
+  number: string
   title: string
   body: string
   icon: IconName
-  iconClassName?: string
 }
 
-const PILLARS: Pillar[] = [
+const BATTLE_STEPS: BattleStep[] = [
   {
-    index: '01',
-    kicker: 'Focus',
-    title: 'Cerebral, not arcade.',
-    body: 'Ink-navy surfaces and expressive display type create a varsity-arena mood without neon clutter. Competition feels sharp, studious and modern.',
-    icon: 'spark',
+    number: '01',
+    icon: 'duel',
+    title: 'Pick your battlefield',
+    body: 'Choose a discipline from the practice bank, then step into the arena against Nova.',
   },
   {
-    index: '02',
-    kicker: 'Clarity',
-    title: 'A scoreboard you can read.',
-    body: 'Arc Blue marks actions, Laurel Gold marks achievement and focus, Rally Teal marks live progress. Every interactive state pairs color with text.',
-    icon: 'leaderboard',
-    iconClassName: styles.pillarIconGold,
+    number: '02',
+    icon: 'bolt',
+    title: 'Lock in before the clock',
+    body: 'Every question gives you 20 seconds. Correct answers score 100 points plus 5 for every second left.',
   },
   {
-    index: '03',
-    kicker: 'Composure',
-    title: 'Built for pressure.',
-    body: 'Mirrored player plates, tabular numerals and explicit waiting, connection and expiry states keep players oriented while the clock runs.',
+    number: '03',
+    icon: 'crown',
+    title: 'Take the crown',
+    body: 'Five rounds. The higher total takes the duel. Review every answer and come back sharper.',
+  },
+]
+
+interface FairPoint {
+  icon: IconName
+  title: string
+  body: string
+}
+
+const FAIR_POINTS: FairPoint[] = [
+  {
+    icon: 'checkCircle',
+    title: 'No spoilers before lock-in',
+    body: 'Correctness stays hidden until you answer. Lock in first, then learn from the breakdown.',
+  },
+  {
     icon: 'timer',
-    iconClassName: styles.pillarIconTeal,
-  },
-]
-
-const LEDGER_ROWS = [
-  {
-    index: '01',
-    title: 'Design tokens',
-    body: 'Ink-navy surfaces, Arc Blue actions, Laurel Gold focus and achievement, Rally Teal live signals. Text and control pairs are contrast-verified against every surface.',
-    meta: 'styles/tokens.css',
+    title: 'Same prompt. Same clock.',
+    body: 'Both players face the same question and time window. Faster correct answers earn the bonus.',
   },
   {
-    index: '02',
-    title: 'UI primitives & feedback',
-    body: 'Seventeen reusable components with typed props, keyboard support and component tests — from buttons and inputs to modals, dropdowns, tabs, alerts, toasts and empty/error states.',
-    meta: 'components/ui · feedback',
+    icon: 'crown',
+    title: 'Official results live on the server',
+    body: 'When live duels launch, the backend scores every round and owns the final outcome.',
   },
-  {
-    index: '03',
-    title: 'Responsive application shell',
-    body: 'Sidebar navigation on desktop and laptop, an accessible drawer on tablet and mobile, skip link, route titles and focus management on navigation.',
-    meta: 'app · components/layout',
-  },
-  {
-    index: '04',
-    title: 'Duel interface components',
-    body: 'Static score plates, countdown ring, question card, answer states, connection and match signals, and an official result card — ready for approved Socket.IO events.',
-    meta: 'features/gameplay · preview',
-  },
-]
-
-const TEASER_POINTS = [
-  'Server-authoritative scores and deadlines, never calculated on the client.',
-  'Countdown states for calm, warning, urgent and expired moments.',
-  'Official victory, defeat and draw cards with optional XP reporting.',
 ]
 
 export default function OverviewPage() {
   return (
-    <PageContainer
-      eyebrow="Phase 1 · Frontend foundation"
-      title="The arena floor is set."
-      description="SkillDuels now has one shared visual language, accessible primitives and a static duel interface — ready for authentication, approved contracts and feature screens."
-      actions={
-        <>
-          <ButtonLink to="/play" leftIcon={<Icon name="duel" size={18} />}>
-            Preview the duel UI
-          </ButtonLink>
-          <ButtonLink to="/design" variant="secondary" leftIcon={<Icon name="design" size={18} />}>
-            Explore the design system
-          </ButtonLink>
-        </>
-      }
-    >
-      <div className={styles.stack}>
-        <section aria-labelledby="pillars-heading">
-          <div className={styles.sectionHead}>
-            <p className={styles.sectionEyebrow}>Design pillars</p>
-            <h2 id="pillars-heading" className={styles.sectionTitle}>
-              Built to feel like a real contest.
-            </h2>
-          </div>
-          <div className={styles.pillars}>
-            {PILLARS.map((pillar, position) => (
-              <Card
-                key={pillar.index}
-                variant={position === 1 ? 'raised' : 'default'}
-                padding="lg"
-                className={styles.pillar}
+    <div className={styles.page}>
+      <section className={styles.hero} aria-labelledby="arena-hero-title">
+        <div className={styles.heroInner}>
+          <div className={styles.heroCopy}>
+            <div className={styles.heroBadgeRow}>
+              <Badge tone="accent" size="md" dot>
+                Practice arena open
+              </Badge>
+              <span className={styles.heroKicker}>No sign-up needed</span>
+            </div>
+            <h1 id="arena-hero-title" className={styles.heroTitle}>
+              Outthink your rival. <span className={styles.heroTitleAccent}>Take the crown.</span>
+            </h1>
+            <p className={styles.heroText}>
+              Five rapid rounds of head-to-head questions. Lock in fast, defend your score and find
+              out who blinks first — right here in your browser.
+            </p>
+            <div className={styles.heroActions}>
+              <ButtonLink
+                to="/play"
+                size="lg"
+                leftIcon={<Icon name="swords" size={20} />}
+                rightIcon={<Icon name="arrowRight" size={18} />}
               >
-                <div className={styles.pillarTop}>
-                  <span className={cx(styles.pillarIcon, pillar.iconClassName)} aria-hidden="true">
-                    <Icon name={pillar.icon} size={22} />
+                Start a practice duel
+              </ButtonLink>
+              <ButtonLink
+                to="/leaderboard"
+                variant="secondary"
+                size="lg"
+                leftIcon={<Icon name="leaderboard" size={18} />}
+              >
+                Peek at the ladder
+              </ButtonLink>
+            </div>
+            <ul className={styles.heroFacts} aria-label="Practice duel highlights">
+              <li>
+                <Icon name="bolt" size={16} />
+                <span>
+                  <strong>5 rounds</strong> · rapid-fire
+                </span>
+              </li>
+              <li>
+                <Icon name="timer" size={16} />
+                <span>
+                  <strong>20 sec</strong> per question
+                </span>
+              </li>
+              <li>
+                <Icon name="checkCircle" size={16} />
+                <span>
+                  <strong>Instant</strong> answer breakdown
+                </span>
+              </li>
+            </ul>
+          </div>
+          <div className={styles.heroStage}>
+            <HeroDuel />
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="rhythm-heading">
+        <div className={styles.sectionInner}>
+          <div className={styles.sectionHead}>
+            <p className={styles.eyebrow}>The battle rhythm</p>
+            <h2 id="rhythm-heading" className={styles.sectionTitle}>
+              Three moves. One crown.
+            </h2>
+            <p className={styles.sectionText}>
+              A duel should feel fast to learn and tense to play. Every round follows the same
+              rhythm.
+            </p>
+          </div>
+          <ol className={styles.rhythmGrid}>
+            {BATTLE_STEPS.map((step) => (
+              <li key={step.number} className={styles.rhythmCard}>
+                <div className={styles.rhythmTop}>
+                  <span className={styles.rhythmNumber} aria-hidden="true">
+                    {step.number}
                   </span>
-                  <span className={styles.pillarIndex} aria-hidden="true">
-                    {pillar.index}
+                  <span className={styles.rhythmIcon} aria-hidden="true">
+                    <Icon name={step.icon} size={22} />
                   </span>
                 </div>
-                <p className={styles.pillarKicker}>{pillar.kicker}</p>
-                <h3 className={styles.pillarTitle}>{pillar.title}</h3>
-                <p className={styles.pillarBody}>{pillar.body}</p>
-              </Card>
+                <h3 className={styles.rhythmTitle}>{step.title}</h3>
+                <p className={styles.rhythmBody}>{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className={styles.sectionTight} aria-labelledby="disciplines-heading">
+        <div className={styles.sectionInner}>
+          <div className={styles.sectionHeadRow}>
+            <div className={styles.sectionHead}>
+              <p className={styles.eyebrow}>Choose your battlefield</p>
+              <h2 id="disciplines-heading" className={styles.sectionTitle}>
+                Pick a discipline. Start swinging.
+              </h2>
+              <p className={styles.sectionText}>
+                Sample rounds from the practice arena — each one comes with an immediate
+                explanation.
+              </p>
+            </div>
+            <Badge tone="neutral" size="md">
+              Preview question bank
+            </Badge>
+          </div>
+          <div className={styles.disciplineGrid}>
+            {PRACTICE_CATEGORIES.map((category) => (
+              <article
+                key={category.id}
+                className={styles.disciplineCard}
+                data-category={category.id}
+              >
+                <div className={styles.disciplineTop}>
+                  <span className={styles.disciplineIcon} aria-hidden="true">
+                    <Icon name={category.icon} size={24} />
+                  </span>
+                  <span className={styles.disciplineRounds}>5 rounds</span>
+                </div>
+                <h3 className={styles.disciplineName}>{category.name}</h3>
+                <p className={styles.disciplineAgenda}>{category.tagline}</p>
+                <p className={styles.disciplinePrompt}>“{category.samplePrompt}”</p>
+                <ButtonLink
+                  to={`/play?category=${category.id}`}
+                  variant="secondary"
+                  size="sm"
+                  rightIcon={<Icon name="arrowRight" size={15} />}
+                  className={styles.disciplineAction}
+                >
+                  Practice {category.name}
+                </ButtonLink>
+              </article>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section aria-labelledby="ledger-heading">
-          <Card padding="none" className={styles.ledger}>
-            <div className={styles.ledgerHead}>
-              <div>
-                <p className={styles.sectionEyebrow}>Foundation ledger</p>
-                <h2 id="ledger-heading" className={styles.ledgerTitle}>
-                  Four layers, one arena.
-                </h2>
-              </div>
-              <Badge tone="primary" size="md" dot>
-                Phase 1 foundation
-              </Badge>
+      <section className={styles.section} aria-labelledby="fair-heading">
+        <div className={styles.sectionInner}>
+          <div className={styles.fairPanel}>
+            <div className={styles.fairCopy}>
+              <p className={styles.eyebrow}>Arena code</p>
+              <h2 id="fair-heading" className={styles.sectionTitle}>
+                Fast, fair and impossible to fake.
+              </h2>
+              <p className={styles.sectionText}>
+                Practice is a local demo today. When live duels arrive, the server owns the clock,
+                the answers and the official score — the client only renders the contest.
+              </p>
             </div>
-            <ol className={styles.ledgerList}>
-              {LEDGER_ROWS.map((row) => (
-                <li key={row.index} className={styles.ledgerRow}>
-                  <span className={styles.ledgerIndex} aria-hidden="true">
-                    {row.index}
+            <ul className={styles.fairGrid}>
+              {FAIR_POINTS.map((point) => (
+                <li key={point.title} className={styles.fairItem}>
+                  <span className={styles.fairIcon} aria-hidden="true">
+                    <Icon name={point.icon} size={20} />
                   </span>
                   <div>
-                    <h3 className={styles.ledgerRowTitle}>{row.title}</h3>
-                    <p className={styles.ledgerRowText}>{row.body}</p>
+                    <h3 className={styles.fairItemTitle}>{point.title}</h3>
+                    <p className={styles.fairItemText}>{point.body}</p>
                   </div>
-                  <span className={styles.ledgerMeta}>{row.meta}</span>
                 </li>
               ))}
-            </ol>
-          </Card>
-        </section>
+            </ul>
+          </div>
+        </div>
+      </section>
 
-        <section aria-labelledby="teaser-heading">
-          <Card variant="raised" padding="lg" className={styles.teaser}>
-            <div>
-              <p className={styles.sectionEyebrow}>Gameplay UI · Static preview</p>
-              <h2 id="teaser-heading" className={styles.teaserTitle}>
-                A live duel, mapped for calm under pressure.
-              </h2>
-              <p className={styles.teaserText}>
-                The scoreboard, countdown and answer states are built as presentational components.
-                They will consume Roshan&apos;s approved Socket.IO contract — the client never
-                becomes a second game engine.
-              </p>
-              <ul className={styles.teaserList}>
-                {TEASER_POINTS.map((point) => (
-                  <li key={point}>
-                    <Icon name="checkCircle" size={16} />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className={styles.teaserActions}>
-                <ButtonLink to="/play" leftIcon={<Icon name="duel" size={18} />}>
-                  Open duel preview
-                </ButtonLink>
-                <ButtonLink
-                  to="/design"
-                  variant="secondary"
-                  leftIcon={<Icon name="design" size={18} />}
-                >
-                  Explore components
-                </ButtonLink>
-              </div>
-            </div>
-
-            <div className={styles.teaserBoard} aria-label="Static duel scoreboard preview">
-              <div className={styles.teaserBoardTop}>
-                <MatchStatusIndicator phase="live" />
-                <Badge tone="neutral" size="sm">
-                  Preview
-                </Badge>
-              </div>
-              <div className={styles.teaserPlates}>
-                <PlayerScoreCard name="Maya Chen" score={240} state="active" isLeader />
-                <PlayerScoreCard name="Arjun Patel" score={180} align="right" state="answered" />
-              </div>
-              <div className={styles.teaserBoardBottom}>
-                <OpponentStatus name="Arjun Patel" status="answered" />
-                <CountdownTimer secondsRemaining={18} totalSeconds={30} size="sm" />
-              </div>
-              <p className={styles.teaserCaption}>
-                Static preview components — no live data, sockets or timer logic.
-              </p>
-            </div>
-          </Card>
-        </section>
-      </div>
-    </PageContainer>
+      <section className={styles.finale} aria-labelledby="finale-heading">
+        <div className={styles.finaleInner}>
+          <div>
+            <p className={styles.finaleEyebrow}>Your move</p>
+            <h2 id="finale-heading" className={styles.finaleTitle}>
+              The arena is open. Warm up now.
+            </h2>
+            <p className={styles.finaleText}>
+              Five questions, one rival and instant feedback. No account needed for practice.
+            </p>
+          </div>
+          <div className={styles.finaleActions}>
+            <ButtonLink
+              to="/play"
+              size="lg"
+              leftIcon={<Icon name="swords" size={20} />}
+              rightIcon={<Icon name="arrowRight" size={18} />}
+            >
+              Enter practice arena
+            </ButtonLink>
+            <ButtonLink to="/design" variant="secondary" size="lg">
+              See the design system
+            </ButtonLink>
+          </div>
+        </div>
+      </section>
+    </div>
   )
 }

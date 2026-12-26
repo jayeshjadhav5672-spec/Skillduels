@@ -113,7 +113,10 @@ describe('AuthenticationGuard', () => {
     })
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'The arena floor is set.' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Outthink your rival. Take the crown.',
+      }),
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
@@ -125,7 +128,10 @@ describe('AuthenticationGuard', () => {
     })
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'The arena floor is set.' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Outthink your rival. Take the crown.',
+      }),
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     expect(within(screen.getByRole('main')).queryByText('evil.example')).not.toBeInTheDocument()
