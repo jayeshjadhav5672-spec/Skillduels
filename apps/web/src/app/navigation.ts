@@ -15,9 +15,9 @@ export interface NavGroupDefinition {
 
 /** Shared public top-navigation items (also reused in the mobile drawer). */
 export const PUBLIC_NAV_ITEMS: NavItemDefinition[] = [
-  { to: '/', label: 'Overview', icon: 'overview', end: true },
-  { to: '/play', label: 'Play a duel', icon: 'duel' },
-  { to: '/leaderboard', label: 'Leaderboards', icon: 'leaderboard' },
+  { to: '/', label: 'Lobby', icon: 'overview', end: true },
+  { to: '/play', label: 'Practice arena', icon: 'swords' },
+  { to: '/leaderboard', label: 'Leaderboard', icon: 'leaderboard' },
   { to: '/design', label: 'Design system', icon: 'design' },
 ]
 
@@ -31,9 +31,9 @@ export const AUTHENTICATED_NAV_GROUPS: NavGroupDefinition[] = [
     id: 'arena',
     label: 'Arena',
     items: [
-      { to: '/', label: 'Overview', icon: 'overview', end: true },
-      { to: '/play', label: 'Play a duel', icon: 'duel' },
-      { to: '/leaderboard', label: 'Leaderboards', icon: 'leaderboard' },
+      { to: '/', label: 'Lobby', icon: 'overview', end: true },
+      { to: '/play', label: 'Practice arena', icon: 'swords' },
+      { to: '/leaderboard', label: 'Leaderboard', icon: 'leaderboard' },
     ],
   },
   {

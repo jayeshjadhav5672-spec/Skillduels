@@ -70,8 +70,19 @@
 }
 
 .headerCta {
-  display: none;
+  display: inline-flex;
   align-items: center;
+}
+
+.sessionActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.headerCta .signInAction {
+  display: none;
 }
 
 .menuButton {
@@ -83,6 +94,13 @@
 .main {
   flex: 1;
   min-width: 0;
+  background:
+    radial-gradient(
+      62% 32% at 82% 0%,
+      color-mix(in srgb, var(--color-primary) 8%, transparent),
+      transparent 70%
+    ),
+    var(--color-bg-canvas);
 }
 
 .main:focus {
@@ -164,14 +182,29 @@
   gap: var(--space-3);
 }
 
+.drawerFooter .sessionActions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.drawerFooter .sessionActions > *,
+.drawerFooter > a {
+  display: inline-flex;
+  width: 100%;
+}
+
+.drawerFooter .signInAction {
+  display: inline-flex;
+}
+
 .drawerNote {
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
   line-height: 1.5;
 }
 
-@media (min-width: 520px) {
-  .headerCta {
+@media (min-width: 760px) {
+  .headerCta .signInAction {
     display: inline-flex;
   }
 }
@@ -182,6 +215,12 @@
   }
 
   .menuButton {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .headerCta {
     display: none;
   }
 }

@@ -1,21 +1,22 @@
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Icon } from '@/components/ui/Icon'
 import { PageContainer } from '@/components/ui/PageContainer'
-import { DuelPreview } from '@/features/gameplay/preview/DuelPreview'
+import { PracticeArena } from '@/features/arena/PracticeArena'
 
 export default function PlayPage() {
   return (
     <PageContainer
-      eyebrow="Gameplay UI · Static preview"
-      title="Duel interface preview"
-      description="Presentational building blocks for the live match, assembled with sample content. No socket events, ticking timers or scoring logic are active in this build."
+      size="wide"
+      eyebrow="Practice arena · Solo warm-up"
+      title="Step into the practice arena."
+      description="Five rapid questions against Nova, a 20-second clock and instant answer breakdowns. This practice duel runs locally in your browser — no account, socket or live opponent needed."
       actions={
         <ButtonLink to="/design" variant="secondary" leftIcon={<Icon name="design" size={18} />}>
           Component library
         </ButtonLink>
       }
     >
-      <DuelPreview />
+      <PracticeArena />
     </PageContainer>
   )
 }

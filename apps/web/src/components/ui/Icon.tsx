@@ -22,6 +22,12 @@ export type IconName =
   | 'arrowRight'
   | 'spark'
   | 'users'
+  | 'swords'
+  | 'crown'
+  | 'bolt'
+  | 'code'
+  | 'flask'
+  | 'globe'
 
 const ICON_GLYPHS: Record<IconName, ReactNode> = {
   overview: (
@@ -149,6 +155,44 @@ const ICON_GLYPHS: Record<IconName, ReactNode> = {
       <path d="M2.8 20c.6-3.3 3-5.3 6.2-5.3s5.6 2 6.2 5.3" />
       <path d="M16 5.2a3.5 3.5 0 0 1 0 6.6" />
       <path d="M17.5 14.9c2 .6 3.3 2.3 3.7 5.1" />
+    </>
+  ),
+  swords: (
+    <>
+      <path d="M5 3l3.5.7L19 14.2" />
+      <path d="M19 3l-3.5.7L5 14.2" />
+      <path d="M14.5 17.5 19 13" />
+      <path d="M9.5 17.5 5 13" />
+      <path d="M4 17l3 3" />
+      <path d="M20 17l-3 3" />
+    </>
+  ),
+  crown: (
+    <>
+      <path d="m3 8 4.5 3L12 4l4.5 7L21 8l-2 11H5L3 8Z" />
+      <path d="M5 19h14" />
+    </>
+  ),
+  bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
+  code: (
+    <>
+      <path d="m8 8-4 4 4 4" />
+      <path d="m16 8 4 4-4 4" />
+      <path d="m14 5-4 14" />
+    </>
+  ),
+  flask: (
+    <>
+      <path d="M9 3h6" />
+      <path d="M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3" />
+      <path d="M7.5 15h9" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <ellipse cx="12" cy="12" rx="4" ry="9" />
     </>
   ),
 }
